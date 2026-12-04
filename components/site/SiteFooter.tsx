@@ -2,6 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AppleLogo, PlayLogo } from './icons';
 import { APP_STORE_URL, LINKEDIN_URL, PLAY_STORE_URL } from '@/lib/site/links';
+import { attributionActive } from '@/lib/site/attribution';
+import ConsentLink from './ConsentLink';
 
 export default function SiteFooter() {
   return (
@@ -28,7 +30,7 @@ export default function SiteFooter() {
       </div>
       <div className="footer-mark" aria-hidden="true">targetym</div>
       <div className="footer-legal">
-        <p>Targetym AI © 2026 · <Link href="/privacy">Confidentialité</Link> · <Link href="/terms">Conditions</Link> · <Link href="/privacy">Cookies</Link></p>
+        <p>Targetym AI © 2026 · <Link href="/privacy">Confidentialité</Link> · <Link href="/terms">Conditions</Link> · {attributionActive() ? <ConsentLink /> : <Link href="/privacy">Cookies</Link>}</p>
         <div className="footer-here"><button className="lang" type="button">Français <span aria-hidden="true">◐</span></button> <span>Dakar</span></div>
       </div>
     </footer>
