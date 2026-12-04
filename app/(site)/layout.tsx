@@ -9,6 +9,8 @@ import SiteFooter from '@/components/site/SiteFooter';
 import SiteShell from '@/components/site/SiteShell';
 import SiteEffects from '@/components/site/SiteEffects';
 import Analytics, { CutBootstrap } from '@/components/site/Analytics';
+import Consent from '@/components/site/Consent';
+import { attributionActive } from '@/lib/site/attribution';
 import { rootMetadata } from '@/lib/seo';
 
 const nunito = Nunito({
@@ -42,6 +44,8 @@ export default function SiteLayout({
       <body>
         <SiteShell nav={<SiteNav />} footer={<SiteFooter />}>{children}</SiteShell>
         <SiteEffects />
+        {/* Mesure d'audience H&C : bandeau, panneau de choix et script, seulement si le collecteur est configuré */}
+        {attributionActive() && <Consent />}
       </body>
     </html>
   );

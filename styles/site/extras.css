@@ -301,3 +301,85 @@
   .fig-row.is-3 li { padding: 0; }
   .fig-row.is-3 b { font-size: clamp(34px, 10vw, 44px); }
 }
+
+/* ── Mesure d'audience : bandeau de choix et panneau « Gérer mes cookies » ──────────────
+   Deux boutons de même poids (Refuser / Accepter), une carte flottante en bas à gauche,
+   pleine largeur sur mobile. Le panneau est un @ui-sdk/web Dialog : on ne style que ses
+   parties (data-slot) et leurs états (data-open, data-starting-style…). */
+.consent {
+  position: fixed; z-index: 60;
+  left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px 20px 18px;
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: 0 22px 50px -14px rgba(12,29,26,.28), 0 2px 8px rgba(12,29,26,.06);
+  font-family: var(--font-body);
+  animation: consent-in .4s var(--ease) .15s both;
+}
+@keyframes consent-in { from { opacity: 0; transform: translateY(14px); } }
+.consent__title { font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.consent__text { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: #46564f; }
+.consent__text a, .consent-dialog__note a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.consent__actions { display: flex; gap: 10px; margin-top: 16px; }
+.consent__btn { flex: 1; justify-content: center; padding: 11px 18px; font-size: 14px; cursor: pointer; }
+.consent__actions .consent__btn { min-height: 44px; }
+.consent__btn.btn-plain { border: 1px solid #c9d3d0; }
+.consent button:focus-visible, .consent a:focus-visible, .consent-dialog button:focus-visible, .consent-dialog a:focus-visible,
+.consent-switch:focus-visible, .foot-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.consent-backdrop { background: rgba(12,29,26,.5); transition: opacity .2s ease; }
+.consent-backdrop[data-starting-style], .consent-backdrop[data-ending-style] { opacity: 0; }
+/* Le SDK n'impose aucun style : le popover reste en position: fixed, mais la remise à zéro
+   des marges du site annule son margin: auto, donc le centrage est posé ici. */
+.consent-dialog {
+  inset: 0; margin: auto;
+  width: min(460px, calc(100% - 32px)); height: fit-content;
+  max-height: calc(100dvh - 32px); overflow-y: auto;
+  padding: 26px; gap: 0;
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 24px;
+  box-shadow: 0 30px 70px -20px rgba(12,29,26,.4);
+  font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  transition: opacity .2s ease, transform .25s var(--ease);
+}
+.consent-dialog[data-starting-style], .consent-dialog[data-ending-style] { opacity: 0; transform: translateY(10px) scale(.98); }
+.consent-dialog__title { font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.consent-dialog__lead { margin-top: 6px; color: #46564f; }
+.consent-dialog__item { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.consent-dialog__lead + .consent-dialog__item { margin-top: 14px; border-top: 1px solid var(--line); }
+.consent-dialog__name { display: block; font-weight: 700; }
+.consent-dialog__hint { display: block; margin-top: 2px; font-size: 13px; color: #46564f; }
+.consent-dialog__state { flex: none; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+.consent-dialog__note { margin-top: 14px; font-size: 12.5px; color: #46564f; }
+.consent-dialog__actions { display: flex; margin-top: 20px; }
+.consent-dialog__actions ui-dialog-close { display: contents; }
+.consent-dialog__actions .consent__btn { min-height: 44px; }
+
+/* L'interrupteur : 46 × 28 px, poignée de 24 px */
+.consent-switch {
+  position: relative; flex: none; display: inline-block;
+  width: 46px; height: 28px; padding: 2px;
+  background: #c9d3d0; border-radius: 999px; cursor: pointer;
+  transition: background .2s ease;
+}
+.consent-switch[data-checked] { background: var(--accent); }
+.consent-switch__thumb {
+  display: block; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(12,29,26,.3);
+  transition: translate .2s var(--ease);
+}
+.consent-switch__thumb[data-checked] { translate: 18px 0; }
+
+/* « Gérer mes cookies » dans le pied de page : un bouton qui se lit comme les liens voisins */
+.foot-link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.foot-link:hover { color: var(--ink); }
+
+@media (max-width: 560px) {
+  .consent { left: 12px; right: 12px; width: auto; bottom: max(12px, env(safe-area-inset-bottom)); padding: 18px 16px 16px; }
+  .consent-dialog { padding: 22px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .consent { animation: none; }
+  .consent-backdrop, .consent-dialog, .consent-switch, .consent-switch__thumb { transition: none; }
+}
