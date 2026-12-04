@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { Lock, Mail, Eye, EyeOff, Loader2, Building2, Phone, CheckCircle, Clock, Users, ArrowLeft, ArrowRight, Sparkles, BarChart3, Download, Bot, ShieldCheck, CalendarCheck, ClipboardCheck, UserPlus, Handshake, Star, GraduationCap, Target, ScanLine, CalendarDays, Banknote, Scale, Copy, KeyRound } from 'lucide-react';
 import { getAuthErrorMessage } from '@/lib/error-messages';
+import { PASSWORD_RULE_FR } from '@/lib/password-rule';
 
 // URL de ton API Railway
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'https://api.targetym.ai').replace(/^http:\/\//, 'https://');
@@ -705,7 +706,6 @@ function LoginForm() {
     }
 
     let responseStatus: number | undefined;
-    let registerDetail: string | undefined;
 
     try {
       if (activeTab === 'login') {
@@ -768,7 +768,6 @@ function LoginForm() {
 
         responseStatus = response.status;
         const data = await response.json();
-        registerDetail = typeof data.detail === 'string' ? data.detail : undefined;
 
         if (!response.ok) {
           throw new Error(data.detail || "Erreur lors de l'inscription");
@@ -787,8 +786,6 @@ function LoginForm() {
       if (activeTab === 'register') {
         if (responseStatus === 429) {
           setError('Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.');
-        } else if (registerDetail?.includes('existe déjà')) {
-          setError('Un compte existe déjà avec cet email. Essayez de vous connecter ou de réinitialiser votre mot de passe.');
         } else {
           setError(getAuthErrorMessage(err, responseStatus));
         }
@@ -1486,7 +1483,7 @@ function LoginForm() {
                     <label htmlFor="password" className="block text-sm font-semibold text-slate-900 mb-1.5">
                       Mot de passe{' '}
                       {activeTab === 'register' && (
-                        <span className="font-normal text-slate-400 text-xs">(min. 8 caractères)</span>
+                        <span className="font-normal text-slate-400 text-xs">(min. 12 caractères)</span>
                       )}
                     </label>
                     <div className="relative">
@@ -1497,7 +1494,7 @@ function LoginForm() {
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                         placeholder="••••••••"
-                        minLength={activeTab === 'register' ? 8 : undefined}
+                        minLength={activeTab === 'register' ? 12 : undefined}
                         className="w-full pl-10 sm:pl-12 pr-12 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all text-sm sm:text-base"
                         required
                       />
@@ -1511,6 +1508,9 @@ function LoginForm() {
                         {showPassword ? <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" /> : <Eye className="w-4 h-4 sm:w-5 sm:h-5" />}
                       </button>
                     </div>
+                    {activeTab === 'register' && (
+                      <p className="mt-1.5 text-xs text-slate-400">{PASSWORD_RULE_FR}</p>
+                    )}
                   </div>
 
                   {/* Mémoriser / mot de passe oublié (login) */}
