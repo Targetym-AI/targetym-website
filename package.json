@@ -10,7 +10,8 @@
     "check:urls": "tsx scripts/check-urls.ts",
     "check:entetes": "tsx scripts/check-entetes.ts",
     "check:formulaires": "tsx scripts/check-formulaires.ts",
-    "check:chat": "tsx scripts/check-chat.ts"
+    "check:chat": "tsx scripts/check-chat.ts",
+    "eval:assistant": "tsx scripts/eval-assistant.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
