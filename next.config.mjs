@@ -31,7 +31,6 @@ const nextConfig = {
           apiUrl: process.env.NEXT_PUBLIC_API_URL || 'https://api.targetym.ai',
           isDev: process.env.NODE_ENV !== 'production',
           isPreview: process.env.VERCEL_ENV === 'preview',
-          chatUrl: process.env.NEXT_PUBLIC_CHAT_URL,
           /* La production reste en observation tant que la politique complète n'a pas été éprouvée sur les previews */
           enforceFullPolicy: process.env.VERCEL_ENV === 'preview',
         }),

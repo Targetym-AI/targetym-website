@@ -1,12 +1,10 @@
-/* Demandes venues de l'assistant de chat (dépôt AGILTYM/agiltym-chatbot).
-   Le visiteur remplit un formulaire de coordonnées dans la fenêtre du chat ; le service du chat
-   transmet ce formulaire ici, de serveur à serveur, avec une clé secrète partagée. L'e-mail part
-   ensuite par le même chemin que les autres formulaires publics : même envoi Resend, mêmes
-   destinataires (lib/lead-recipients.ts), même échappement. Module pur : scripts/check-chat.ts le teste
-   avec un faux envoi. */
-import { timingSafeEqual } from 'node:crypto';
+/* Demandes venues de l'assistant de chat du site.
+   Quand le visiteur a une demande, l'assistant affiche un formulaire de coordonnées dans la fenêtre du
+   chat ; le visiteur le remplit et coche son accord. L'e-mail part ensuite par le même chemin que les
+   autres formulaires publics : même envoi Resend, mêmes destinataires (lib/lead-recipients.ts), même
+   échappement, même champ piège. Module pur : scripts/check-chat.ts le teste avec un faux envoi. */
 import { escapeHtml } from '../sanitize';
-import { validateForm, type FormSpec } from './formValidation';
+import { isHoneypotFilled, validateForm, type FormSpec } from './formValidation';
 import type { FormResult, LeadMail, SendLead } from './leadForms';
 
 export const CHAT_TYPES = ['demo', 'devis', 'essai', 'rappel', 'question', 'compte_existant', 'autre'] as const;
@@ -46,14 +44,6 @@ export function lireConversation(raw: unknown): Message[] {
     fil.push({ role, content: content.slice(0, MAX_CONTENU) });
   }
   return fil;
-}
-
-/** Vrai si la clé présentée est celle du serveur (comparaison à temps constant). */
-export function cleValide(presentee: string | null, attendue: string | undefined): boolean {
-  if (!attendue || !presentee) return false;
-  const a = Buffer.from(presentee);
-  const b = Buffer.from(attendue);
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function ligne(texte: string, longueur = 60): string {
@@ -99,7 +89,14 @@ export async function processChat(input: unknown, send: SendLead): Promise<FormR
   if (typeof champs !== 'object' || champs === null || Array.isArray(champs)) {
     return { status: 400, body: { error: 'Données invalides.' } };
   }
-  const nonVides = Object.fromEntries(Object.entries(champs as Record<string, unknown>).filter(([, v]) => v !== '' && v !== null));
+  // Un robot qui remplit le champ piège reçoit un succès, sans aucun envoi.
+  if (isHoneypotFilled(champs)) return { status: 200, body: { success: true } };
+  if ((champs as Record<string, unknown>).consentement !== true) {
+    return { status: 400, body: { error: "Cochez la case pour accepter que l'équipe vous recontacte." } };
+  }
+  const nonVides = Object.fromEntries(
+    Object.entries(champs as Record<string, unknown>).filter(([k, v]) => v !== '' && v !== null && k !== 'consentement'),
+  );
   const checked = validateForm(CHAT_SPEC, nonVides);
   if (!checked.ok) return { status: 400, body: { error: checked.error } };
   const d = checked.data as Record<string, string>;

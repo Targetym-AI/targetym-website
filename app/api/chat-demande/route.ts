@@ -1,23 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cleValide, processChat } from '../../../lib/site/chatDemande';
-import { readJsonBody } from '../../../lib/site/formValidation';
+import { processChat } from '../../../lib/site/chatDemande';
+import { assistantActif, envoiFactice } from '../../../lib/site/assistant/config';
+import { adresseVisiteur, autoriser } from '../../../lib/site/assistant/plafonds';
+import { handleFormRequest, type SendLead } from '../../../lib/site/leadForms';
 import { sendWithResend } from '../../../lib/site/resendSender';
 
-/* Demandes de l'assistant de chat, appelées par son service (serveur à serveur), jamais par un navigateur.
-   Inactive tant que CHAT_DEMANDE_SECRET n'est pas défini : la route répond alors 404. */
+/* En développement, avec ASSISTANT_ENVOI_FACTICE=oui : la demande va au journal au lieu de partir. */
+const envoiAuJournal: SendLead = async (mail) => {
+  console.info('[assistant de chat] e-mail non envoyé (développement) :', mail.subject, mail.replyTo ?? '(sans réponse)');
+  return {};
+};
+
+/* Formulaire « Être recontacté » de l'assistant de chat : mêmes contrôles et même envoi que les autres formulaires. */
 export async function POST(req: NextRequest) {
-  const secret = process.env.CHAT_DEMANDE_SECRET;
-  if (!secret) return NextResponse.json({ error: 'Introuvable.' }, { status: 404 });
-  if (!cleValide(req.headers.get('x-chat-secret'), secret)) {
-    return NextResponse.json({ error: 'Requête refusée.' }, { status: 401 });
+  if (!assistantActif()) return NextResponse.json({ error: 'Introuvable.' }, { status: 404 });
+  if (!autoriser(`demandes:${adresseVisiteur(req.headers)}`, 5, 86_400_000)) {
+    return NextResponse.json({ error: "Trop de demandes envoyées aujourd'hui depuis cette connexion." }, { status: 429 });
   }
-  const parsed = await readJsonBody(req, 64 * 1024);
-  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
-  try {
-    const { status, body } = await processChat(parsed.value, sendWithResend);
-    return NextResponse.json(body, { status });
-  } catch (err) {
-    console.error('[assistant de chat]', err);
-    return NextResponse.json({ error: "Erreur lors de l'envoi de la demande." }, { status: 500 });
-  }
+  const { status, body } = await handleFormRequest(
+    req, processChat, envoiFactice() ? envoiAuJournal : sendWithResend, "Erreur lors de l'envoi de la demande.",
+  );
+  return NextResponse.json(body, { status });
 }

@@ -15,7 +15,8 @@ Ce dépôt ne possède pas de schéma de base de données. Les données et l'aut
 ## Endpoints internes
 - `POST /api/contact` : envoi du formulaire de contact
 - `POST /api/essai-gratuit` : envoi de la demande d'essai
-- `POST /api/chat-demande` : demandes de l'assistant de chat (dépôt `AGILTYM/agiltym-chatbot`), appelée de serveur à serveur avec la clé `CHAT_DEMANDE_SECRET` ; même envoi Resend et mêmes destinataires que les autres formulaires. Inactive (404) sans cette clé.
+- `POST /api/assistant` : réponses de l'assistant de chat du site (Claude, à partir de `lib/site/assistant/fiche.ts`). Même origine seulement. Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`.
+- `POST /api/chat-demande` : formulaire « Être recontacté » de l'assistant ; mêmes contrôles et même envoi Resend que les autres formulaires (destinataires de `lib/lead-recipients.ts`). Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`.
 
 ## Pages principales
 - `/` : accueil
