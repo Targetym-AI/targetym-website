@@ -14,7 +14,7 @@ import {
   type FormSpec,
 } from './formValidation';
 
-export type LeadMail = { replyTo: string; subject: string; html: string };
+export type LeadMail = { replyTo?: string; subject: string; html: string };
 export type SendLead = (mail: LeadMail) => Promise<{ error?: unknown }>;
 export type FormResult = { status: number; body: { success: true } | { error: string } };
 export type FormProcessor = (input: unknown, send: SendLead) => Promise<FormResult>;

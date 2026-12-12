@@ -10,6 +10,7 @@ import SiteShell from '@/components/site/SiteShell';
 import SiteEffects from '@/components/site/SiteEffects';
 import Analytics, { CutBootstrap } from '@/components/site/Analytics';
 import Consent from '@/components/site/Consent';
+import AssistantChat from '@/components/site/AssistantChat';
 import { attributionActive } from '@/lib/site/attribution';
 import { rootMetadata } from '@/lib/seo';
 
@@ -44,6 +45,8 @@ export default function SiteLayout({
       <body>
         <SiteShell nav={<SiteNav />} footer={<SiteFooter />}>{children}</SiteShell>
         <SiteEffects />
+        {/* Assistant de chat : seulement si NEXT_PUBLIC_CHAT_URL est défini */}
+        <AssistantChat />
         {/* Mesure d'audience H&C : bandeau, panneau de choix et script, seulement si le collecteur est configuré */}
         {attributionActive() && <Consent />}
       </body>
