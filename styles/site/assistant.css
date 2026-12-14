@@ -44,5 +44,14 @@
 .tgt-assistant-pied{font-size:11.5px;color:#6b7280;padding:0 14px 10px;background:#fff;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .tgt-assistant-lien{border:0;background:transparent;color:var(--tgt-a);font-weight:700;font-size:12px;padding:0;cursor:pointer;text-decoration:underline;font-family:inherit}
 .tgt-assistant-masque{position:absolute;left:-9999px}
+.tgt-assistant-rappel{position:absolute;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;padding:12px;z-index:2}
+.tgt-assistant-rappel-boite{background:#f7f7f8;border-radius:14px;padding:14px;width:100%;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.tgt-assistant-rappel-haut{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tgt-assistant-rappel-titre{margin:0;font-size:16px;font-weight:700;color:#111827}
+.tgt-assistant-rappel-fermer{border:0;background:transparent;color:#4b5563;cursor:pointer;padding:6px;border-radius:8px;line-height:0}
+.tgt-assistant-rappel-fermer:focus-visible{outline:3px solid #111;outline-offset:2px}
+.tgt-assistant-rappel-texte{margin:0;font-size:13.5px;line-height:1.45;color:#374151}
+.tgt-assistant-non{border:0;background:transparent;color:#4b5563;font-size:13px;padding:6px;cursor:pointer;text-decoration:underline;font-family:inherit}
+.tgt-assistant-non:focus-visible{outline:3px solid #111;outline-offset:2px}
 @media (max-width:480px){.tgt-assistant-panneau{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.tgt-assistant-bouton.ouvert{display:none}}
 @media (prefers-reduced-motion:reduce){.tgt-assistant-ecrit i{animation:none}.tgt-assistant-bouton{transition:none}}
