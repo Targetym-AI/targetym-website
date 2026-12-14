@@ -68,6 +68,7 @@ export default function PrivacyPage() {
       <h2 id="article-2"><small>Article 2</small>Quelles données collectons-nous et pourquoi ?</h2>
       <h3>2.1 Données collectées sur le site www.targetym.ai</h3>
       <p>Lors de votre navigation ou de votre inscription à un essai gratuit, nous collectons : nom, prénom, e-mail, téléphone, nom de l&apos;entreprise, secteur, taille de l&apos;organisation, messages envoyés via les formulaires de contact et données de navigation (adresse IP, navigateur, pages visitées).</p>
+      <p><strong>Assistant virtuel du site.</strong> Le site propose un assistant virtuel (fenêtre de chat). Les messages que vous y écrivez sont transmis à notre prestataire d&apos;intelligence artificielle, Anthropic, uniquement pour produire la réponse de l&apos;assistant. Nos serveurs n&apos;enregistrent pas la conversation : elle reste dans votre navigateur jusqu&apos;à la fermeture de l&apos;onglet. Si vous demandez à être recontacté, les informations que vous saisissez dans le formulaire de l&apos;assistant (prénom, nom, entreprise, e-mail ou téléphone) et la conversation sont envoyées par e-mail à notre équipe commerciale, avec votre accord explicite, pour vous répondre. Ne communiquez pas d&apos;informations sensibles dans le chat.</p>
 
       <h3>2.2 Données traitées dans le cadre de la Plateforme SIRH (en qualité de Sous-traitant)</h3>
       <p>
@@ -133,6 +134,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Cookies strictement nécessaires</strong> : fonctionnement du site, authentification - ne peuvent être refusés</li>
         <li><strong>Cookies fonctionnels</strong> : mémorisation de vos préférences de navigation</li>
+        <li><strong>Assistant virtuel</strong> : la conversation avec l&apos;assistant est gardée dans le stockage de session du navigateur (clé <code>targetym-assistant</code>), sans cookie, et effacée à la fermeture de l&apos;onglet</li>
         <li><strong>Cookies statistiques et analytiques</strong> : mesure d&apos;audience (ex. Google Analytics)</li>
       </ul>
       <p>Le dépôt de cookies non essentiels est subordonné à votre consentement, recueilli lors de votre première visite. Vous pouvez retirer votre consentement à tout moment via le lien &laquo;&nbsp;Gérer mes cookies&nbsp;&raquo; en bas du site.</p>
