@@ -1,10 +1,11 @@
 /**
- * Assistant de chat du site : tour de conversation (faux modèle), lecture du fil, formulaire
- * « Être recontacté » (validation, accord, champ piège) et e-mail produit. Faux envoi et faux modèle :
+ * Assistant de chat du site : tour de conversation (faux modèle), lecture du fil, coordonnées recueillies
+ * dans la conversation (jamais inventées), carte « Être recontacté » (validation, accord, champ piège) et
+ * e-mail produit. Faux envoi et faux modèle :
  * aucun e-mail n'est envoyé, ni Resend ni l'API Anthropic ne sont appelés.
  */
 import assert from 'node:assert/strict';
-import { MESSAGE_INDISPONIBLE, creerFactice, lireFil, repondre, type Creer } from '../lib/site/assistant/agent';
+import { MESSAGE_INDISPONIBLE, creerFactice, lireFil, repondre, verifierDemande, type Creer, type Message } from '../lib/site/assistant/agent';
 import { CONSIGNES } from '../lib/site/assistant/consignes';
 import { buildChat, lireConversation, processChat } from '../lib/site/chatDemande';
 import { handleFormRequest, type LeadMail, type SendLead } from '../lib/site/leadForms';
@@ -37,8 +38,9 @@ function requete(corps: unknown, origine = 'https://www.targetym.ai'): Request {
 }
 
 async function main() {
-  await verifier('consignes : fiche incluse, coordonnées jamais demandées en texte libre', () => {
-    assert.ok(CONSIGNES.includes('# Fiche du produit Targetym') && CONSIGNES.includes('Ne demande JAMAIS les coordonnées'));
+  await verifier('consignes : fiche incluse, coordonnées recopiées sans rien inventer', () => {
+    assert.ok(CONSIGNES.includes('# Fiche du produit Targetym') && CONSIGNES.includes('preparer_demande'));
+    assert.ok(CONSIGNES.includes("N'invente, ne complète et ne corrige aucune coordonnée"));
     assert.ok(!CONSIGNES.includes('reprend la conversation'));
   });
 
@@ -47,10 +49,36 @@ async function main() {
     assert.ok(r.reponse.length > 0 && r.formulaire === null);
   });
 
-  await verifier('tour : une demande de démo affiche le formulaire', async () => {
+  await verifier('tour : une demande de démo fait demander les coordonnées, sans carte', async () => {
     const r = await repondre([{ role: 'user', content: 'Je voudrais une démo' }], creerFactice);
-    assert.equal(r.formulaire?.type_demande, 'demo');
-    assert.match(r.reponse, /formulaire/);
+    assert.equal(r.formulaire, null);
+    assert.match(r.reponse, /prénom/);
+  });
+
+  await verifier('tour : coordonnées données -> carte pré-remplie avec ce que le visiteur a écrit', async () => {
+    const fil: Message[] = [
+      { role: 'user', content: 'Je voudrais une démo' },
+      { role: 'assistant', content: 'Quel est votre prénom, et votre email ?' },
+      { role: 'user', content: "Je suis Awa, awa@sahel-mines.sn" },
+    ];
+    const r = await repondre(fil, creerFactice);
+    assert.equal(r.formulaire?.prenom, 'Awa');
+    assert.equal(r.formulaire?.email, 'awa@sahel-mines.sn');
+  });
+
+  await verifier('coordonnées : inventées ou invalides -> erreur rendue au modèle, jamais de carte', () => {
+    const fil: Message[] = [{ role: 'user', content: 'Je suis Awa Diop, de Sahel Mines : awa@sahel-mines.sn ou 77 123 45 67' }];
+    const base = { type_demande: 'demo', besoin: 'Démo', prenom: 'Awa', email: 'awa@sahel-mines.sn' };
+    assert.ok(verifierDemande(base, fil).ok);
+    assert.equal(verifierDemande({ ...base, prenom: 'Fatou' }, fil).ok, false);
+    assert.equal(verifierDemande({ ...base, email: 'awa.diop@sahel-mines.sn' }, fil).ok, false);
+    assert.equal(verifierDemande({ ...base, email: '', telephone: '+221 77 999 99 99' }, fil).ok, false);
+    assert.ok(verifierDemande({ ...base, email: '', telephone: '771234567' }, fil).ok);
+    assert.equal(verifierDemande({ ...base, email: '' }, fil).ok, false);
+    const incomplet: Message[] = [{ role: 'user', content: 'Awa, awa@sahel' }];
+    assert.equal(verifierDemande({ ...base, email: 'awa@sahel' }, incomplet).ok, false);
+    const r = verifierDemande({ ...base, nom: 'Ndiaye', entreprise: 'Sahel Mines' }, fil);
+    assert.ok(r.ok && r.demande.nom === '' && r.demande.entreprise === 'Sahel Mines');
   });
 
   await verifier('tour : refus du modèle ou panne -> message de repli, jamais de silence', async () => {
@@ -63,8 +91,8 @@ async function main() {
   await verifier('tour : type de demande inconnu ramené à « autre »', async () => {
     const etrange: Creer = async ({ messages }) => Array.isArray(messages[messages.length - 1].content)
       ? { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] }
-      : { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'proposer_formulaire', input: { type_demande: 'piratage', besoin: 'x' } }] };
-    assert.equal((await repondre([{ role: 'user', content: 'x' }], etrange)).formulaire?.type_demande, 'autre');
+      : { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'preparer_demande', input: { type_demande: 'piratage', besoin: 'x', prenom: 'Awa', email: 'awa@exemple.sn' } }] };
+    assert.equal((await repondre([{ role: 'user', content: 'Awa, awa@exemple.sn' }], etrange)).formulaire?.type_demande, 'autre');
   });
 
   await verifier('fil : alterné, finit par le visiteur, borné', () => {

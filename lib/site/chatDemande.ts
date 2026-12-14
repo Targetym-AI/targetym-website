@@ -1,6 +1,6 @@
 /* Demandes venues de l'assistant de chat du site.
-   Quand le visiteur a une demande, l'assistant affiche un formulaire de coordonnées dans la fenêtre du
-   chat ; le visiteur le remplit et coche son accord. L'e-mail part ensuite par le même chemin que les
+   Quand le visiteur veut être recontacté, l'assistant lui demande ses coordonnées dans la conversation et
+   pré-remplit une carte dans la fenêtre du chat ; le visiteur la vérifie et coche son accord. L'e-mail part ensuite par le même chemin que les
    autres formulaires publics : même envoi Resend, mêmes destinataires (lib/lead-recipients.ts), même
    échappement, même champ piège. Module pur : scripts/check-chat.ts le teste avec un faux envoi. */
 import { escapeHtml } from '../sanitize';

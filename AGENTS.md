@@ -15,7 +15,7 @@ Ce dépôt ne possède pas de schéma de base de données. Les données et l'aut
 ## Endpoints internes
 - `POST /api/contact` : envoi du formulaire de contact
 - `POST /api/essai-gratuit` : envoi de la demande d'essai
-- `POST /api/assistant` : réponses de l'assistant de chat du site (Claude, à partir de `lib/site/assistant/fiche.ts`). Même origine seulement. Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`.
+- `POST /api/assistant` : réponses de l'assistant de chat du site (Claude, à partir de `lib/site/assistant/fiche.ts`). Même origine seulement. Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`. L'assistant demande les coordonnées dans la conversation ; l'outil `preparer_demande` renvoie une carte pré-remplie, après vérification serveur que chaque coordonnée a été écrite par le visiteur (`verifierDemande`). Le visiteur l'envoie lui-même. À la première fermeture après au moins 2 messages sans demande envoyée, la carte est proposée une fois (« Avant de partir »).
 - `POST /api/chat-demande` : formulaire « Être recontacté » de l'assistant ; mêmes contrôles et même envoi Resend que les autres formulaires (destinataires de `lib/lead-recipients.ts`). Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`.
 
 ## Pages principales

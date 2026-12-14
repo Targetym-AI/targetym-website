@@ -1,19 +1,24 @@
 'use client';
 
-/* Assistant de chat du site : bouton, fenêtre, conversation et formulaire « Être recontacté ».
+/* Assistant de chat du site : bouton, fenêtre, conversation et carte « Être recontacté ».
    La conversation reste dans l'onglet du visiteur (sessionStorage) ; le serveur n'en garde aucune copie.
-   Les coordonnées sont saisies par le visiteur dans le formulaire, jamais devinées par l'assistant. */
+   L'assistant demande les coordonnées dans la conversation et pré-remplit la carte ; le visiteur la vérifie,
+   coche son accord et l'envoie lui-même. À la première fermeture après un vrai échange sans demande
+   envoyée, la carte est proposée une fois (« Avant de partir »). */
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { HONEYPOT_FIELD } from '@/lib/site/formValidation';
 
 type Message = { role: 'user' | 'assistant'; content: string };
-type Formulaire = { type_demande: string; besoin: string };
-type Etat = { messages: Message[]; formulaire: Formulaire | null; demandeEnvoyee: boolean; ouvert: boolean };
+type Formulaire = { type_demande: string; besoin: string; prenom?: string; nom?: string; entreprise?: string; email?: string; telephone?: string };
+type Etat = { messages: Message[]; formulaire: Formulaire | null; demandeEnvoyee: boolean; ouvert: boolean; rappelMontre: boolean };
 type Info = { genre: 'info' | 'erreur'; texte: string };
 
 const CLE = 'targetym-assistant';
 const ACCUEIL = "Bonjour, je suis l'assistant virtuel de Targetym. Une question sur la plateforme RH, les tarifs ou l'essai gratuit ?";
-const VIDE: Etat = { messages: [], formulaire: null, demandeEnvoyee: false, ouvert: false };
+const VIDE: Etat = { messages: [], formulaire: null, demandeEnvoyee: false, ouvert: false, rappelMontre: false };
+const VIERGE: Formulaire = { type_demande: 'autre', besoin: '' };
+/** Messages du visiteur à partir desquels la fermeture propose la carte une fois. */
+const ECHANGE_MINIMUM = 2;
 const MAX = 2000;
 
 function charger(): Etat {
@@ -49,8 +54,10 @@ function FormulaireContact({ demande, onEnvoye, conversation }: { demande: Formu
   const [enCours, setEnCours] = useState(false);
   const [envoye, setEnvoye] = useState(false);
   const prenomRef = useRef<HTMLInputElement>(null);
+  const accordRef = useRef<HTMLInputElement>(null);
+  const prerempli = Boolean(demande.prenom && (demande.email || demande.telephone));
 
-  useEffect(() => { prenomRef.current?.focus(); }, []);
+  useEffect(() => { (prerempli ? accordRef : prenomRef).current?.focus(); }, [prerempli]);
 
   async function envoyer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -93,20 +100,20 @@ function FormulaireContact({ demande, onEnvoye, conversation }: { demande: Formu
 
   return (
     <form className={`tgt-assistant-carte${envoye ? ' envoyee' : ''}`} onSubmit={envoyer} noValidate>
-      <p className="tgt-assistant-carte-titre">Être recontacté par l&apos;équipe Targetym</p>
+      <p className="tgt-assistant-carte-titre">{prerempli ? 'Vérifiez vos informations' : <>Être recontacté par l&apos;équipe Targetym</>}</p>
       <fieldset disabled={envoye || enCours}>
         <div className="tgt-assistant-ligne">
-          <label>Prénom *<input ref={prenomRef} name="prenom" autoComplete="given-name" maxLength={80} required /></label>
-          <label>Nom<input name="nom" autoComplete="family-name" maxLength={80} /></label>
+          <label>Prénom *<input ref={prenomRef} name="prenom" autoComplete="given-name" maxLength={80} required defaultValue={demande.prenom} /></label>
+          <label>Nom<input name="nom" autoComplete="family-name" maxLength={80} defaultValue={demande.nom} /></label>
         </div>
-        <label>Entreprise<input name="entreprise" autoComplete="organization" maxLength={120} /></label>
-        <label>Email<input name="email" type="email" autoComplete="email" inputMode="email" maxLength={254} /></label>
-        <label>Téléphone<input name="telephone" type="tel" autoComplete="tel" inputMode="tel" maxLength={40} /></label>
+        <label>Entreprise<input name="entreprise" autoComplete="organization" maxLength={120} defaultValue={demande.entreprise} /></label>
+        <label>Email<input name="email" type="email" autoComplete="email" inputMode="email" maxLength={254} defaultValue={demande.email} /></label>
+        <label>Téléphone<input name="telephone" type="tel" autoComplete="tel" inputMode="tel" maxLength={40} defaultValue={demande.telephone} /></label>
         <p className="tgt-assistant-aide">Un email ou un téléphone suffit.</p>
         {/* Champ piège : invisible pour les visiteurs, rempli par les robots */}
         <input className="tgt-assistant-piege" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <label className="tgt-assistant-accord">
-          <input type="checkbox" name="consentement" />
+          <input ref={accordRef} type="checkbox" name="consentement" />
           <span>
             J&apos;accepte que ces informations soient transmises à l&apos;équipe Targetym pour être recontacté.{' '}
             <a href="/privacy" target="_blank" rel="noopener noreferrer">Confidentialité</a>
@@ -125,6 +132,7 @@ export default function AssistantChat() {
   const [saisie, setSaisie] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [infos, setInfos] = useState<Info[]>([]);
+  const [rappel, setRappel] = useState(false);
   const filRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLTextAreaElement>(null);
   const boutonRef = useRef<HTMLButtonElement>(null);
@@ -138,6 +146,25 @@ export default function AssistantChat() {
     if (ouvert) setTimeout(() => zoneRef.current?.focus(), 30);
     else boutonRef.current?.focus();
   }, []);
+
+  /* Fermeture (croix, Échap, bouton rond) : après un vrai échange sans demande envoyée, la carte est
+     proposée une seule fois par session ; « Non merci » ou une seconde fermeture ferment pour de bon. */
+  const echange = etat.messages.filter((m) => m.role === 'user').length >= ECHANGE_MINIMUM;
+  function fermer() {
+    if (!rappel && echange && !etat.demandeEnvoyee && !etat.rappelMontre) {
+      setRappel(true);
+      setEtat((s) => ({ ...s, rappelMontre: true }));
+      return;
+    }
+    setRappel(false);
+    ouvrir(false);
+  }
+
+  function demandeEnvoyee(message: string) {
+    setRappel(false);
+    setEtat((s) => ({ ...s, demandeEnvoyee: true, formulaire: null }));
+    setInfos([{ genre: 'info', texte: message }]);
+  }
 
   async function envoyerMessage(e?: FormEvent) {
     e?.preventDefault();
@@ -186,12 +213,12 @@ export default function AssistantChat() {
   if (!pret) return null;
 
   return (
-    <div className="tgt-assistant" onKeyDown={(e) => { if (e.key === 'Escape' && etat.ouvert) ouvrir(false); }}>
+    <div className="tgt-assistant" onKeyDown={(e) => { if (e.key === 'Escape' && etat.ouvert) fermer(); }}>
       {etat.ouvert && (
         <section className="tgt-assistant-panneau" role="dialog" aria-label="Assistant Targetym">
           <header className="tgt-assistant-tete">
             <div><strong>Targetym</strong><span>Assistant virtuel</span></div>
-            <button type="button" className="tgt-assistant-fermer" aria-label="Fermer le chat" onClick={() => ouvrir(false)}>
+            <button type="button" className="tgt-assistant-fermer" aria-label="Fermer le chat" onClick={fermer}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
           </header>
@@ -202,14 +229,7 @@ export default function AssistantChat() {
             ))}
             {enCours && <div className="tgt-assistant-ecrit" aria-label="L'assistant écrit"><i /><i /><i /></div>}
             {etat.formulaire && !etat.demandeEnvoyee && (
-              <FormulaireContact
-                demande={etat.formulaire}
-                conversation={etat.messages}
-                onEnvoye={(message) => {
-                  setEtat((s) => ({ ...s, demandeEnvoyee: true, formulaire: null }));
-                  setInfos([{ genre: 'info', texte: message }]);
-                }}
-              />
+              <FormulaireContact key={JSON.stringify(etat.formulaire)} demande={etat.formulaire} conversation={etat.messages} onEnvoye={demandeEnvoyee} />
             )}
             {etat.demandeEnvoyee && infos.length === 0 && <div className="tgt-assistant-msg info">Votre demande a été transmise à l&apos;équipe.</div>}
             {infos.map((info, i) => <div key={`i${i}`} className={`tgt-assistant-msg ${info.genre}`}>{info.texte}</div>)}
@@ -223,15 +243,30 @@ export default function AssistantChat() {
             </button>
           </form>
           <footer className="tgt-assistant-pied">
-            <button type="button" className="tgt-assistant-lien" onClick={() => setEtat((s) => ({ ...s, formulaire: s.formulaire ?? { type_demande: 'autre', besoin: '' }, demandeEnvoyee: false }))}>
+            <button type="button" className="tgt-assistant-lien" onClick={() => setEtat((s) => ({ ...s, formulaire: s.formulaire ?? VIERGE, demandeEnvoyee: false }))}>
               Être recontacté
             </button>
             <span>Assistant IA : vérifiez les informations importantes avec l&apos;équipe.</span>
           </footer>
+          {rappel && (
+            <div className="tgt-assistant-rappel" role="dialog" aria-modal="true" aria-labelledby="tgt-assistant-rappel-titre">
+              <div className="tgt-assistant-rappel-boite">
+                <div className="tgt-assistant-rappel-haut">
+                  <p id="tgt-assistant-rappel-titre" className="tgt-assistant-rappel-titre">Avant de partir</p>
+                  <button type="button" className="tgt-assistant-rappel-fermer" aria-label="Non merci, fermer le chat" onClick={() => { setRappel(false); ouvrir(false); }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                </div>
+                <p className="tgt-assistant-rappel-texte">Voulez-vous que l&apos;équipe Targetym vous recontacte ?</p>
+                <FormulaireContact key={`rappel-${JSON.stringify(etat.formulaire)}`} demande={etat.formulaire ?? VIERGE} conversation={etat.messages} onEnvoye={demandeEnvoyee} />
+                <button type="button" className="tgt-assistant-non" onClick={() => { setRappel(false); ouvrir(false); }}>Non merci, fermer le chat</button>
+              </div>
+            </div>
+          )}
         </section>
       )}
       <button ref={boutonRef} type="button" className={`tgt-assistant-bouton${etat.ouvert ? ' ouvert' : ''}`}
-        aria-label={etat.ouvert ? 'Fermer le chat Targetym' : 'Ouvrir le chat Targetym'} aria-expanded={etat.ouvert} onClick={() => ouvrir(!etat.ouvert)}>
+        aria-label={etat.ouvert ? 'Fermer le chat Targetym' : 'Ouvrir le chat Targetym'} aria-expanded={etat.ouvert} onClick={() => (etat.ouvert ? fermer() : ouvrir(true))}>
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
       </button>
     </div>
