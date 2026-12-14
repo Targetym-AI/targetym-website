@@ -1,6 +1,7 @@
 /* Demandes venues de l'assistant de chat du site.
-   Quand le visiteur veut être recontacté, l'assistant lui demande ses coordonnées dans la conversation et
-   pré-remplit une carte dans la fenêtre du chat ; le visiteur la vérifie et coche son accord. L'e-mail part ensuite par le même chemin que les
+   Quand le visiteur veut être recontacté, l'assistant lui demande ses coordonnées dans la conversation et transmet
+   sa demande dès qu'il a un email ou un téléphone (app/api/assistant). Le visiteur peut aussi remplir lui-même la
+   carte « Être recontacté » (app/api/chat-demande, accord coché). L'e-mail part par le même chemin que les
    autres formulaires publics : même envoi Resend, mêmes destinataires (lib/lead-recipients.ts), même
    échappement, même champ piège. Module pur : scripts/check-chat.ts le teste avec un faux envoi. */
 import { escapeHtml } from '../sanitize';
@@ -50,7 +51,11 @@ function ligne(texte: string, longueur = 60): string {
   return texte.replace(/\s+/g, ' ').trim().slice(0, longueur);
 }
 
-export function buildChat(d: Record<string, string>, fil: Message[]): LeadMail {
+export function buildChat(
+  d: Record<string, string>,
+  fil: Message[],
+  { origine = 'formulaire', correction = false }: { origine?: 'formulaire' | 'conversation'; correction?: boolean } = {},
+): LeadMail {
   const qui = ligne([d.prenom, d.nom].filter(Boolean).join(' ')) || 'visiteur';
   const societe = ligne(d.entreprise || '', 40);
   const type = LIBELLES[d.type_demande] ?? 'Demande';
@@ -61,7 +66,7 @@ export function buildChat(d: Record<string, string>, fil: Message[]): LeadMail {
     .join('');
   return {
     replyTo: d.email || undefined,
-    subject: `[Chat Targetym] ${type} : ${qui}${societe ? ` (${societe})` : ''}`,
+    subject: `[Chat Targetym] ${correction ? 'Correction, ' : ''}${type} : ${qui}${societe ? ` (${societe})` : ''}`,
     html: `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
           <h2 style="color:#066C6C;">Nouvelle demande via l'assistant du site Targetym</h2>
@@ -74,7 +79,7 @@ export function buildChat(d: Record<string, string>, fil: Message[]): LeadMail {
             ${lignes('Besoin', d.besoin || 'Voir la conversation ci-dessous.', false)}
           </table>
           ${conversation ? `<h3 style="color:#066C6C;font-size:16px;margin:20px 0 10px;">Conversation</h3><div style="background:#f9fafb;border-radius:8px;padding:16px;">${conversation}</div>` : ''}
-          <p style="color:#6b7280;font-size:12px;margin-top:16px;">Coordonnées saisies par le visiteur dans le formulaire du chat, avec son accord. Non vérifiées.</p>
+          <p style="color:#6b7280;font-size:12px;margin-top:16px;">${origine === 'conversation' ? 'Coordonnées données par le visiteur dans la conversation, pour être recontacté.' : 'Coordonnées saisies par le visiteur dans le formulaire du chat, avec son accord.'}${correction ? ' Corrige une demande déjà envoyée dans la même conversation.' : ''} Non vérifiées.</p>
         </div>
       `,
   };

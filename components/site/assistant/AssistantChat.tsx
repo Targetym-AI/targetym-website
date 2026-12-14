@@ -2,20 +2,22 @@
 
 /* Assistant de chat du site : bouton, fenêtre, conversation et carte « Être recontacté ».
    La conversation reste dans l'onglet du visiteur (sessionStorage) ; le serveur n'en garde aucune copie.
-   L'assistant demande les coordonnées dans la conversation et pré-remplit la carte ; le visiteur la vérifie,
-   coche son accord et l'envoie lui-même. À la première fermeture après un vrai échange sans demande
-   envoyée, la carte est proposée une fois (« Avant de partir »). */
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
+   L'assistant demande les coordonnées dans la conversation et transmet la demande dès que le visiteur a donné
+   un email ou un téléphone : aucune carte à confirmer. La carte sert au visiteur qui préfère la remplir lui-même
+   (« Être recontacté »), à la première fermeture après un vrai échange sans demande envoyée (« Avant de partir »,
+   une fois), et en secours si l'envoi direct a échoué. */
+import { FormEvent, Fragment, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { HONEYPOT_FIELD } from '@/lib/site/formValidation';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 type Formulaire = { type_demande: string; besoin: string; prenom?: string; nom?: string; entreprise?: string; email?: string; telephone?: string };
-type Etat = { messages: Message[]; formulaire: Formulaire | null; demandeEnvoyee: boolean; ouvert: boolean; rappelMontre: boolean };
+/** transmisA : nombre de messages au moment où la demande est partie (le repère « Demande transmise » se place après). */
+type Etat = { messages: Message[]; formulaire: Formulaire | null; demandeEnvoyee: boolean; transmisA: number | null; ouvert: boolean; rappelMontre: boolean };
 type Info = { genre: 'info' | 'erreur'; texte: string };
 
 const CLE = 'targetym-assistant';
 const ACCUEIL = "Bonjour, je suis l'assistant virtuel de Targetym. Une question sur la plateforme RH, les tarifs ou l'essai gratuit ?";
-const VIDE: Etat = { messages: [], formulaire: null, demandeEnvoyee: false, ouvert: false, rappelMontre: false };
+const VIDE: Etat = { messages: [], formulaire: null, demandeEnvoyee: false, transmisA: null, ouvert: false, rappelMontre: false };
 const VIERGE: Formulaire = { type_demande: 'autre', besoin: '' };
 /** Messages du visiteur à partir desquels la fermeture propose la carte une fois. */
 const ECHANGE_MINIMUM = 2;
@@ -49,7 +51,7 @@ function Texte({ valeur }: { valeur: string }) {
   );
 }
 
-function FormulaireContact({ demande, onEnvoye, conversation }: { demande: Formulaire; onEnvoye: (message: string) => void; conversation: Message[] }) {
+function FormulaireContact({ demande, onEnvoye, conversation }: { demande: Formulaire; onEnvoye: () => void; conversation: Message[] }) {
   const [probleme, setProbleme] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [envoye, setEnvoye] = useState(false);
@@ -90,7 +92,7 @@ function FormulaireContact({ demande, onEnvoye, conversation }: { demande: Formu
         return;
       }
       setEnvoye(true);
-      onEnvoye(`Merci ${champs.prenom}, votre demande est transmise. L'équipe Targetym vous recontactera rapidement.`);
+      onEnvoye();
     } catch {
       setProbleme('Connexion impossible. Vérifiez votre réseau et réessayez.');
     } finally {
@@ -160,10 +162,10 @@ export default function AssistantChat() {
     ouvrir(false);
   }
 
-  function demandeEnvoyee(message: string) {
+  function demandeEnvoyee() {
     setRappel(false);
-    setEtat((s) => ({ ...s, demandeEnvoyee: true, formulaire: null }));
-    setInfos([{ genre: 'info', texte: message }]);
+    setEtat((s) => ({ ...s, demandeEnvoyee: true, formulaire: null, transmisA: s.messages.length }));
+    setInfos([]);
   }
 
   async function envoyerMessage(e?: FormEvent) {
@@ -179,7 +181,7 @@ export default function AssistantChat() {
       const rep = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify({ messages, demandeTransmise: etat.demandeEnvoyee }),
       });
       const corps = await rep.json().catch(() => ({}));
       if (!rep.ok || !corps.reponse) {
@@ -188,11 +190,12 @@ export default function AssistantChat() {
         setInfos([{ genre: 'erreur', texte: `${corps.error || 'Une erreur est survenue'}. Votre message n'a pas été envoyé.` }]);
         return;
       }
-      setEtat((s) => ({
-        ...s,
-        messages: [...s.messages, { role: 'assistant', content: corps.reponse }],
-        formulaire: corps.formulaire ?? s.formulaire,
-      }));
+      setEtat((s) => {
+        const suite: Message[] = [...s.messages, { role: 'assistant', content: corps.reponse }];
+        return corps.demandeTransmise
+          ? { ...s, messages: suite, formulaire: null, demandeEnvoyee: true, transmisA: suite.length }
+          : { ...s, messages: suite, formulaire: corps.formulaire ?? s.formulaire };
+      });
     } catch {
       setEtat((s) => ({ ...s, messages: s.messages.slice(0, -1) }));
       setSaisie(texte);
@@ -224,14 +227,17 @@ export default function AssistantChat() {
           </header>
           <div className="tgt-assistant-fil" ref={filRef} aria-live="polite">
             <div className="tgt-assistant-msg assistant"><Texte valeur={ACCUEIL} /></div>
+            {etat.transmisA === 0 && <div className="tgt-assistant-msg info">Demande transmise à l&apos;équipe Targetym.</div>}
             {etat.messages.map((m, i) => (
-              <div key={i} className={`tgt-assistant-msg ${m.role}`}><Texte valeur={m.content} /></div>
+              <Fragment key={i}>
+                <div className={`tgt-assistant-msg ${m.role}`}><Texte valeur={m.content} /></div>
+                {etat.transmisA === i + 1 && <div className="tgt-assistant-msg info">Demande transmise à l&apos;équipe Targetym.</div>}
+              </Fragment>
             ))}
             {enCours && <div className="tgt-assistant-ecrit" aria-label="L'assistant écrit"><i /><i /><i /></div>}
             {etat.formulaire && !etat.demandeEnvoyee && (
               <FormulaireContact key={JSON.stringify(etat.formulaire)} demande={etat.formulaire} conversation={etat.messages} onEnvoye={demandeEnvoyee} />
             )}
-            {etat.demandeEnvoyee && infos.length === 0 && <div className="tgt-assistant-msg info">Votre demande a été transmise à l&apos;équipe.</div>}
             {infos.map((info, i) => <div key={`i${i}`} className={`tgt-assistant-msg ${info.genre}`}>{info.texte}</div>)}
           </div>
           <form className="tgt-assistant-saisie" onSubmit={envoyerMessage}>

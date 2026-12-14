@@ -1,12 +1,12 @@
 /**
  * Assistant de chat du site : tour de conversation (faux modèle), lecture du fil, coordonnées recueillies
- * dans la conversation (jamais inventées), carte « Être recontacté » (validation, accord, champ piège) et
+ * dans la conversation (jamais inventées) et transmises aussitôt, carte « Être recontacté » (validation, accord, champ piège) et
  * e-mail produit. Faux envoi et faux modèle :
  * aucun e-mail n'est envoyé, ni Resend ni l'API Anthropic ne sont appelés.
  */
 import assert from 'node:assert/strict';
-import { MESSAGE_INDISPONIBLE, creerFactice, lireFil, repondre, verifierDemande, type Creer, type Message } from '../lib/site/assistant/agent';
-import { CONSIGNES } from '../lib/site/assistant/consignes';
+import { MESSAGE_INDISPONIBLE, PlafondAtteint, creerFactice, lireFil, repondre, verifierDemande, type Creer, type Formulaire, type Message, type Transmettre } from '../lib/site/assistant/agent';
+import { CONSIGNES, contexteOperateur } from '../lib/site/assistant/consignes';
 import { buildChat, lireConversation, processChat } from '../lib/site/chatDemande';
 import { handleFormRequest, type LeadMail, type SendLead } from '../lib/site/leadForms';
 
@@ -28,6 +28,17 @@ function fauxEnvoi(): { send: SendLead; envoyes: LeadMail[] } {
   return { envoyes, send: async (mail) => { envoyes.push(mail); return {}; } };
 }
 
+/** Envoi direct enregistré au lieu de partir. */
+function fausseTransmission(): { transmettre: Transmettre; envois: { demande: Formulaire; correction: boolean }[] } {
+  const envois: { demande: Formulaire; correction: boolean }[] = [];
+  return { envois, transmettre: async (demande, _fil, correction) => { envois.push({ demande, correction }); } };
+}
+
+/** Faux modèle qui appelle l'outil avec `entree` au premier tour, puis répond « ok ». */
+const appelOutil = (entree: Record<string, unknown>, nombre = 1): Creer => async ({ messages }) => Array.isArray(messages[messages.length - 1].content)
+  ? { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] }
+  : { stop_reason: 'tool_use', content: Array.from({ length: nombre }, (_, i) => ({ type: 'tool_use', id: `t${i}`, name: 'transmettre_demande', input: entree })) };
+
 const CHAMPS = { prenom: 'Awa', nom: 'Diop', entreprise: 'Sahel Mines', email: 'awa@exemple.sn', telephone: '', type_demande: 'demo', besoin: 'Je souhaite une démo.', consentement: true, info_supp: '' };
 const FIL = [{ role: 'user', content: 'Je voudrais une démo' }, { role: 'assistant', content: 'Remplissez le formulaire ci-dessous.' }];
 
@@ -39,9 +50,10 @@ function requete(corps: unknown, origine = 'https://www.targetym.ai'): Request {
 
 async function main() {
   await verifier('consignes : fiche incluse, coordonnées recopiées sans rien inventer', () => {
-    assert.ok(CONSIGNES.includes('# Fiche du produit Targetym') && CONSIGNES.includes('preparer_demande'));
-    assert.ok(CONSIGNES.includes("N'invente, ne complète et ne corrige aucune coordonnée"));
+    assert.ok(CONSIGNES.includes('# Fiche du produit Targetym') && CONSIGNES.includes('transmettre_demande'));
+    assert.match(CONSIGNES, /n'invente, ne complète et ne corrige aucune coordonnée/i);
     assert.ok(!CONSIGNES.includes('reprend la conversation'));
+    assert.ok(!CONSIGNES.includes('relue par'), "la fiche n'a pas été relue par l'équipe : ne pas l'affirmer au modèle");
   });
 
   await verifier('tour : une question simple donne une réponse, sans formulaire', async () => {
@@ -55,22 +67,65 @@ async function main() {
     assert.match(r.reponse, /prénom/);
   });
 
-  await verifier('tour : coordonnées données -> carte pré-remplie avec ce que le visiteur a écrit', async () => {
+  await verifier('tour : coordonnées données -> demande transmise aussitôt, sans carte', async () => {
     const fil: Message[] = [
       { role: 'user', content: 'Je voudrais une démo' },
       { role: 'assistant', content: 'Quel est votre prénom, et votre email ?' },
       { role: 'user', content: "Je suis Awa, awa@sahel-mines.sn" },
     ];
-    const r = await repondre(fil, creerFactice);
-    assert.equal(r.formulaire?.prenom, 'Awa');
-    assert.equal(r.formulaire?.email, 'awa@sahel-mines.sn');
+    const { transmettre, envois } = fausseTransmission();
+    const r = await repondre(fil, creerFactice, new Date(), { transmettre });
+    assert.equal(r.demandeTransmise, true);
+    assert.equal(r.formulaire, null);
+    assert.equal(envois.length, 1);
+    assert.equal(envois[0].demande.prenom, 'Awa');
+    assert.equal(envois[0].demande.email, 'awa@sahel-mines.sn');
+    assert.equal(envois[0].correction, false);
   });
 
-  await verifier('coordonnées : inventées ou invalides -> erreur rendue au modèle, jamais de carte', () => {
+  await verifier('tour : sans envoi possible, outil non proposé au modèle', async () => {
+    let outils = -1;
+    const espion: Creer = async ({ tools }) => { outils = tools.length; return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] }; };
+    await repondre([{ role: 'user', content: 'x' }], espion);
+    assert.equal(outils, 0);
+  });
+
+  await verifier('tour : demande déjà transmise -> contexte du service, renvoi marqué « correction »', async () => {
+    assert.match(contexteOperateur(new Date(), { demandeTransmise: true }), /déjà été transmise/);
+    assert.doesNotMatch(contexteOperateur(new Date()), /transmise/);
+    const { transmettre, envois } = fausseTransmission();
+    await repondre([{ role: 'user', content: 'Pardon : awa.diop@exemple.sn' }], appelOutil({ type_demande: 'demo', besoin: 'x', email: 'awa.diop@exemple.sn' }), new Date(), { transmettre, demandeTransmise: true });
+    assert.equal(envois[0]?.correction, true);
+  });
+
+  await verifier('tour : un seul envoi par tour, même si le modèle appelle deux fois', async () => {
+    const { transmettre, envois } = fausseTransmission();
+    const r = await repondre([{ role: 'user', content: 'awa@exemple.sn' }], appelOutil({ type_demande: 'demo', besoin: 'x', email: 'awa@exemple.sn' }, 2), new Date(), { transmettre });
+    assert.equal(envois.length, 1);
+    assert.equal(r.demandeTransmise, true);
+  });
+
+  await verifier("tour : envoi en échec -> carte pré-remplie en secours ; plafond -> rien d'envoyé, pas de carte", async () => {
+    const panne: Transmettre = async () => { throw new Error('Resend 500'); };
+    const erreur = console.error;
+    console.error = () => {};
+    const r = await repondre([{ role: 'user', content: 'Awa, awa@exemple.sn' }], appelOutil({ type_demande: 'demo', besoin: 'x', prenom: 'Awa', email: 'awa@exemple.sn' }), new Date(), { transmettre: panne });
+    console.error = erreur;
+    assert.equal(r.demandeTransmise, false);
+    assert.equal(r.formulaire?.email, 'awa@exemple.sn');
+    const plafond: Transmettre = async () => { throw new PlafondAtteint(); };
+    const p = await repondre([{ role: 'user', content: 'awa@exemple.sn' }], appelOutil({ type_demande: 'demo', besoin: 'x', email: 'awa@exemple.sn' }), new Date(), { transmettre: plafond });
+    assert.equal(p.demandeTransmise, false);
+    assert.equal(p.formulaire, null);
+  });
+
+  await verifier('coordonnées : inventées ou invalides -> erreur rendue au modèle ; prénom, nom, entreprise inventés retirés', () => {
     const fil: Message[] = [{ role: 'user', content: 'Je suis Awa Diop, de Sahel Mines : awa@sahel-mines.sn ou 77 123 45 67' }];
     const base = { type_demande: 'demo', besoin: 'Démo', prenom: 'Awa', email: 'awa@sahel-mines.sn' };
     assert.ok(verifierDemande(base, fil).ok);
-    assert.equal(verifierDemande({ ...base, prenom: 'Fatou' }, fil).ok, false);
+    const prenomInvente = verifierDemande({ ...base, prenom: 'Fatou' }, fil);
+    assert.ok(prenomInvente.ok && prenomInvente.demande.prenom === '');
+    assert.ok(verifierDemande({ ...base, prenom: '' }, fil).ok, 'un email suffit, sans prénom');
     assert.equal(verifierDemande({ ...base, email: 'awa.diop@sahel-mines.sn' }, fil).ok, false);
     assert.equal(verifierDemande({ ...base, email: '', telephone: '+221 77 999 99 99' }, fil).ok, false);
     assert.ok(verifierDemande({ ...base, email: '', telephone: '771234567' }, fil).ok);
@@ -89,10 +144,17 @@ async function main() {
   });
 
   await verifier('tour : type de demande inconnu ramené à « autre »', async () => {
-    const etrange: Creer = async ({ messages }) => Array.isArray(messages[messages.length - 1].content)
-      ? { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] }
-      : { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'preparer_demande', input: { type_demande: 'piratage', besoin: 'x', prenom: 'Awa', email: 'awa@exemple.sn' } }] };
-    assert.equal((await repondre([{ role: 'user', content: 'Awa, awa@exemple.sn' }], etrange)).formulaire?.type_demande, 'autre');
+    const { transmettre, envois } = fausseTransmission();
+    await repondre([{ role: 'user', content: 'Awa, awa@exemple.sn' }], appelOutil({ type_demande: 'piratage', besoin: 'x', prenom: 'Awa', email: 'awa@exemple.sn' }), new Date(), { transmettre });
+    assert.equal(envois[0]?.demande.type_demande, 'autre');
+  });
+
+  await verifier("e-mail : demande venue de la conversation, correction signalée dans l'objet", () => {
+    const d = { prenom: 'Awa', nom: '', entreprise: '', email: 'awa@exemple.sn', telephone: '', type_demande: 'demo', besoin: 'x' };
+    const mail = buildChat(d, [], { origine: 'conversation', correction: true });
+    assert.match(mail.subject, /^\[Chat Targetym\] Correction, Démo : Awa/);
+    assert.match(mail.html, /données par le visiteur dans la conversation/);
+    assert.match(buildChat(d, []).html, /avec son accord/);
   });
 
   await verifier('fil : alterné, finit par le visiteur, borné', () => {
