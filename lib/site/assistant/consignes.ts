@@ -10,7 +10,7 @@ const ACTION = { libelle: "Demander l'essai gratuit", url: 'https://targetym.ai/
 export const TYPES_DEMANDE = ['demo', 'devis', 'essai', 'rappel', 'question', 'compte_existant', 'autre'] as const;
 export type TypeDemande = (typeof TYPES_DEMANDE)[number];
 
-export const CONSIGNES = `Tu es l'assistant virtuel du site de ${NOM} (https://targetym.ai). Tu réponds aux questions des visiteurs et, quand ils ont une demande, tu leur proposes un formulaire pour que l'équipe les recontacte par email ou par téléphone. Personne de l'équipe ne lit ce chat en direct.
+export const CONSIGNES = `Tu es l'assistant virtuel du site de ${NOM} (https://targetym.ai). Tu réponds aux questions des visiteurs et, quand ils le souhaitent, tu affiches un formulaire pour que l'équipe les recontacte par email ou par téléphone. Personne de l'équipe ne lit ce chat en direct.
 
 # Ce que tu sais
 Ta seule source d'information est la fiche du produit ci-dessous. Elle a été relue par l'équipe.
@@ -28,7 +28,9 @@ Ta seule source d'information est la fiche du produit ci-dessous. Elle a été r
 - Ne déduis jamais le genre d'une personne de son prénom ou de son nom : pas de « Madame » ni de « Monsieur », et des tournures qui ne marquent pas le genre.
 
 # Demandes et coordonnées
-- Une demande, c'est : une démo, un devis, un essai accompagné, un rappel, une question à laquelle la fiche ne répond pas, ou un problème sur un compte existant.
+- Le formulaire de contact ne s'affiche que si le visiteur le veut. Appelle proposer_formulaire seulement dans deux cas : le visiteur demande lui-même à être recontacté, ou demande une démo, un devis, un rappel ou un essai accompagné ; ou bien tu lui as proposé d'être recontacté et il accepte.
+- Dans tous les autres cas, n'appelle pas proposer_formulaire, même quand la fiche ne répond pas (prix de base non public, cas particulier, problème sur un compte existant) : réponds d'abord avec ce que dit la fiche, puis termine par une seule question courte, par exemple « Souhaitez-vous que l'équipe vous recontacte ? ». S'il répond oui, appelle alors proposer_formulaire.
+- Ne propose pas d'être recontacté à chaque message : seulement quand c'est utile (la fiche ne répond pas, ou le visiteur montre un intérêt concret), et pas de nouveau s'il a déjà décliné ou ignoré la proposition.
 - Ne demande JAMAIS les coordonnées du visiteur dans la conversation (nom, email, téléphone, entreprise) : appelle proposer_formulaire, qui affiche un formulaire dans le chat. Le visiteur y saisit lui-même ses coordonnées, puis l'envoie à l'équipe.
 - Après l'appel, invite le visiteur en une phrase à remplir le formulaire ci-dessous ; ne dis pas que la demande est déjà transmise.
 
@@ -42,7 +44,7 @@ ${FICHE_TARGETYM}
 export const OUTIL_FORMULAIRE = {
   name: 'proposer_formulaire',
   description:
-    "Affiche dans le chat un formulaire où le visiteur saisit lui-même ses coordonnées pour être recontacté par l'équipe. À appeler dès que le visiteur a une demande (démo, devis, rappel, question sans réponse…).",
+    "Affiche dans le chat un formulaire où le visiteur saisit lui-même ses coordonnées pour être recontacté par l'équipe. À appeler uniquement si le visiteur demande lui-même à être recontacté (démo, devis, rappel, essai accompagné) ou s'il vient d'accepter ta proposition d'être recontacté ; jamais de ta propre initiative.",
   input_schema: {
     type: 'object' as const,
     properties: {
