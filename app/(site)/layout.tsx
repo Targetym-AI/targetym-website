@@ -12,6 +12,8 @@ import SiteEffects from '@/components/site/SiteEffects';
 import Analytics, { CutBootstrap } from '@/components/site/Analytics';
 import Consent from '@/components/site/Consent';
 import AssistantChat from '@/components/site/assistant/AssistantChat';
+import AssistantSupport from '@/components/site/assistant/AssistantSupport';
+import { configChatwoot } from '@/lib/site/assistant/chatwoot';
 import { attributionActive } from '@/lib/site/attribution';
 import { rootMetadata } from '@/lib/seo';
 
@@ -46,8 +48,8 @@ export default function SiteLayout({
       <body>
         <SiteShell nav={<SiteNav />} footer={<SiteFooter />}>{children}</SiteShell>
         <SiteEffects />
-        {/* Assistant de chat : seulement si NEXT_PUBLIC_ASSISTANT_ACTIF=oui */}
-        {process.env.NEXT_PUBLIC_ASSISTANT_ACTIF === 'oui' && <AssistantChat />}
+        {/* Assistant de chat : seulement si NEXT_PUBLIC_ASSISTANT_ACTIF=oui. Relié à Chatwoot si toutes ses variables sont posées. */}
+        {process.env.NEXT_PUBLIC_ASSISTANT_ACTIF === 'oui' && (configChatwoot() ? <AssistantSupport /> : <AssistantChat />)}
         {/* Mesure d'audience H&C : bandeau, panneau de choix et script, seulement si le collecteur est configuré */}
         {attributionActive() && <Consent />}
       </body>
