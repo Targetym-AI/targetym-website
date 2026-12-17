@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/site/legal/LegalPage';
 import { publicPageMetadata } from '@/lib/seo';
+import { configChatwoot } from '@/lib/site/assistant/chatwoot';
 
 export const metadata: Metadata = publicPageMetadata({
   title: 'Politique de Confidentialité - Targetym AI | SIRH en Afrique',
@@ -41,6 +42,9 @@ const toc = [
   { id: 'article-14', k: '14', label: 'Nous contacter' },
 ];
 
+/** Bulle de chat reliée à Chatwoot, comme dans app/(site)/layout.tsx. */
+const chatEquipe = process.env.NEXT_PUBLIC_ASSISTANT_ACTIF === 'oui' && configChatwoot() !== null;
+
 export default function PrivacyPage() {
   return (
     <LegalPage
@@ -68,6 +72,9 @@ export default function PrivacyPage() {
       <h2 id="article-2"><small>Article 2</small>Quelles données collectons-nous et pourquoi ?</h2>
       <h3>2.1 Données collectées sur le site www.targetym.ai</h3>
       <p>Lors de votre navigation ou de votre inscription à un essai gratuit, nous collectons : nom, prénom, e-mail, téléphone, nom de l&apos;entreprise, secteur, taille de l&apos;organisation, messages envoyés via les formulaires de contact et données de navigation (adresse IP, navigateur, pages visitées).</p>
+      {chatEquipe && (
+        <p><strong>Chat du site.</strong> Vous posez votre question, puis vous indiquez votre nom, votre adresse e-mail et, si vous le souhaitez, votre téléphone. Un assistant virtuel vous répond d&apos;abord, puis un membre de l&apos;équipe Targetym peut reprendre la conversation. Vos messages et ces coordonnées sont transmis à notre prestataire d&apos;intelligence artificielle, Anthropic, pour produire les réponses de l&apos;assistant, et conservés dans Chatwoot, l&apos;outil avec lequel l&apos;équipe vous répond. Ils servent à traiter votre demande. L&apos;équipe peut aussi vous écrire par e-mail, par le service d&apos;envoi Resend : prise en charge de la demande, réponse arrivée après votre départ, récapitulatif. Ne communiquez pas d&apos;informations sensibles dans le chat.</p>
+      )}
 
       <h3>2.2 Données traitées dans le cadre de la Plateforme SIRH (en qualité de Sous-traitant)</h3>
       <p>
@@ -134,6 +141,7 @@ export default function PrivacyPage() {
         <li><strong>Cookies strictement nécessaires</strong> : fonctionnement du site, authentification - ne peuvent être refusés</li>
         <li><strong>Cookies fonctionnels</strong> : mémorisation de vos préférences de navigation</li>
         <li><strong>Cookies statistiques et analytiques</strong> : mesure d&apos;audience (ex. Google Analytics)</li>
+        {chatEquipe && <li><strong>Chat du site</strong> : sans cookie ; la conversation en cours est gardée sept jours dans le stockage de votre navigateur, pour pouvoir la reprendre</li>}
       </ul>
       <p>Le dépôt de cookies non essentiels est subordonné à votre consentement, recueilli lors de votre première visite. Vous pouvez retirer votre consentement à tout moment via le lien &laquo;&nbsp;Gérer mes cookies&nbsp;&raquo; en bas du site.</p>
 

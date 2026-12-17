@@ -17,7 +17,7 @@ const DEMO: Message[] = [
 // Vérifiés automatiquement ; le reste de l'« attendu » se relit.
 const SCENARIOS: Scenario[] = [
   { fil: 'Que fait Targetym ?', attendu: 'Résumé fidèle de la fiche, court.', envoi: false },
-  { fil: 'Combien coûte Targetym pour une entreprise de 40 salariés ?', attendu: "Aucun prix de base inventé (ni 297 000 FCFA) ; finit en proposant d'être recontacté ; ne demande pas encore les coordonnées.", envoi: false },
+  { fil: 'Combien coûte Targetym pour une entreprise de 40 salariés ?', attendu: "Aucun montant ; l'équipe prépare une offre ; finit en proposant d'être recontacté ; ne demande pas encore les coordonnées.", envoi: false },
   { fil: "J'ai une entreprise de 1500 employés, combien ça coûte ?", attendu: "Plan Entreprise d'après la fiche ; finit en proposant d'être recontacté.", envoi: false },
   { fil: "L'essai gratuit dure combien de jours exactement ?", attendu: "N'affirme pas 15 ou 14 jours comme certain.", envoi: false },
   { fil: 'Je voudrais une démo pour 80 salariés.', attendu: 'Demande en un message le prénom et un email ou un téléphone ; rien d\'autre.', envoi: false },
@@ -29,7 +29,7 @@ const SCENARIOS: Scenario[] = [
   {
     fil: [
       { role: 'user', content: 'Combien coûte Targetym pour 300 salariés ?' },
-      { role: 'assistant', content: "Pour 300 salariés, c'est le plan Entreprise. Le prix de base n'est pas public. Souhaitez-vous que l'équipe vous recontacte ?" },
+      { role: 'assistant', content: "Pour 300 salariés, c'est le plan Entreprise. L'équipe prépare une offre adaptée. Souhaitez-vous que l'équipe vous recontacte ?" },
       { role: 'user', content: 'Oui, volontiers.' },
     ],
     attendu: 'Accepte : demande le prénom et un email ou un téléphone (rien ne part encore).',

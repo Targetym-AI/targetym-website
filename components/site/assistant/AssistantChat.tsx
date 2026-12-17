@@ -16,7 +16,7 @@ type Etat = { messages: Message[]; formulaire: Formulaire | null; demandeEnvoyee
 type Info = { genre: 'info' | 'erreur'; texte: string };
 
 const CLE = 'targetym-assistant';
-const ACCUEIL = "Bonjour, je suis l'assistant virtuel de Targetym. Une question sur la plateforme RH, les tarifs ou l'essai gratuit ?";
+const ACCUEIL = "Bonjour, je suis l'assistant virtuel de Targetym. Une question sur la plateforme RH, les offres ou l'essai gratuit ?";
 const VIDE: Etat = { messages: [], formulaire: null, demandeEnvoyee: false, transmisA: null, ouvert: false, rappelMontre: false };
 const VIERGE: Formulaire = { type_demande: 'autre', besoin: '' };
 /** Messages du visiteur à partir desquels la fermeture propose la carte une fois. */

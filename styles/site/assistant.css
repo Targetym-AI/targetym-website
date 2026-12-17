@@ -55,3 +55,28 @@
 .tgt-assistant-non:focus-visible{outline:3px solid #111;outline-offset:2px}
 @media (max-width:480px){.tgt-assistant-panneau{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.tgt-assistant-bouton.ouvert{display:none}}
 @media (prefers-reduced-motion:reduce){.tgt-assistant-ecrit i{animation:none}.tgt-assistant-bouton{transition:none}}
+/* Bulle reliée à Chatwoot (components/site/assistant/AssistantSupport.tsx) : bouton large, questions visibles, équipe. */
+.tgt-assistant-bouton.large{width:auto;height:60px;border-radius:30px;padding:0 24px 0 20px;gap:10px;font-family:inherit;font-size:16px;font-weight:600;line-height:1;white-space:nowrap}
+.tgt-assistant-bouton.large:hover{transform:translateY(-2px)}
+.tgt-assistant-bouton.large.ouvert{width:60px;padding:0}.tgt-assistant-bouton.large.ouvert span{display:none}
+.tgt-assistant-bouton b{position:absolute;top:-6px;right:-4px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#b91c1c;color:#fff;font-size:13px;line-height:24px;text-align:center}
+.tgt-assistant-panneau.grand{width:440px;height:680px;bottom:94px}
+.tgt-assistant-invite{position:fixed;right:20px;bottom:92px;width:290px;display:flex;flex-direction:column;gap:8px;z-index:9990}
+.tgt-assistant-invite-titre{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.tgt-assistant-invite-titre span{flex:1}
+.tgt-assistant-invite-titre button{border:0;background:transparent;color:#4b5563;cursor:pointer;padding:4px;margin:-2px -6px 0 0;border-radius:8px;line-height:0}
+.tgt-assistant-questions{display:flex;flex-direction:column;gap:8px;align-self:stretch}
+.tgt-assistant-questions button{border:1px solid #b7d8d3;background:#fff;color:#0b5f55;border-radius:20px;padding:10px 15px;font-family:inherit;font-size:14.5px;font-weight:500;line-height:1.35;text-align:left;cursor:pointer}
+.tgt-assistant-invite .tgt-assistant-questions button{box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.tgt-assistant-questions button:hover{background:#eef8f6;border-color:var(--tgt-a)}
+.tgt-assistant-questions button:focus-visible,.tgt-assistant-invite-titre button:focus-visible{outline:3px solid #111;outline-offset:2px}
+.tgt-assistant-msg.humain{align-self:flex-start;background:#eef8f6;border:1px solid #b7d8d3;border-bottom-left-radius:4px}
+.tgt-assistant-auteur{display:block;font-size:12px;font-weight:600;color:#0b5f55;margin-bottom:3px}
+.tgt-assistant-saisie textarea:disabled{background:#f3f4f6;cursor:not-allowed}
+/* Petit écran ou fenêtre basse : les questions couvriraient la page, elles attendent l'ouverture de la bulle. */
+@media (max-width:760px),(max-height:620px){.tgt-assistant-invite{display:none}}
+@media (max-width:480px){.tgt-assistant-bouton.large{height:54px;font-size:15px;padding:0 20px 0 16px}.tgt-assistant-panneau.grand{width:100vw;height:100%;bottom:0}.tgt-assistant-bouton.large.ouvert{display:none}}
+@media (max-width:480px){.tgt-assistant-panneau{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.tgt-assistant-bouton.ouvert{display:none}}
+@media (prefers-reduced-motion:reduce){.tgt-assistant-ecrit i{animation:none}.tgt-assistant-bouton{transition:none}}
+/* Petit écran : le bandeau de mesure d'audience passe au-dessus du bouton, qui sinon recouvrirait « Refuser » et « Accepter ». */
+@media (max-width:760px){body:has(.tgt-assistant-bouton) .consent{bottom:88px}}
