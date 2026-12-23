@@ -346,6 +346,9 @@ function LoginForm() {
   const [completedUserRole, setCompletedUserRole] = useState<string | undefined>();
   const [copied2FAValue, setCopied2FAValue] = useState<'secret' | 'codes' | null>(null);
   const [emailCodeAvailable, setEmailCodeAvailable] = useState(false);
+  // Pendant l'essai, le code arrive par e-mail à la place de l'application.
+  const [emailOnly, setEmailOnly] = useState(false);
+  const emailCodeSentFor = useRef('');
   const [emailHint, setEmailHint] = useState('');
   const [sendingEmailCode, setSendingEmailCode] = useState(false);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -449,7 +452,7 @@ function LoginForm() {
     let responseStatus: number | undefined;
 
     try {
-      const verifyPath = emailHint ? '/api/auth/2fa/email/verify' : '/api/auth/2fa/verify';
+      const verifyPath = emailHint || emailOnly ? '/api/auth/2fa/email/verify' : '/api/auth/2fa/verify';
       const res = await fetch(`${API_URL}${verifyPath}`, {
         method: 'POST',
         credentials: 'include',
@@ -485,7 +488,7 @@ function LoginForm() {
     }
   };
 
-  const sendEmailCode = async () => {
+  const sendEmailCode = useCallback(async () => {
     setSendingEmailCode(true);
     setError('');
     try {
@@ -505,7 +508,15 @@ function LoginForm() {
     } finally {
       setSendingEmailCode(false);
     }
-  };
+  }, [tempToken]);
+
+  // Un seul envoi par connexion : chaque envoi compte dans la limite de 3 par quart d'heure.
+  useEffect(() => {
+    if (twoFactorStep && emailOnly && tempToken && emailCodeSentFor.current !== tempToken) {
+      emailCodeSentFor.current = tempToken;
+      void sendEmailCode();
+    }
+  }, [twoFactorStep, emailOnly, tempToken, sendEmailCode]);
 
   const recover2FA = async () => {
     if (recoveryCode.replace(/[^A-Za-z2-7]/g, '').length !== 12) {
@@ -740,6 +751,7 @@ function LoginForm() {
           setTempToken(data.temp_token);
           setNeedsSetup(data.needs_setup);
           setEmailCodeAvailable(data.email_code_available === true);
+          setEmailOnly(data.mfa_method === 'email');
           setEmailHint('');
           setTwoFactorStep(true);
           return;
@@ -852,7 +864,9 @@ function LoginForm() {
                           ? "Configurez votre application d'authentification"
                           : emailHint
                             ? `Entrez le code envoyé à ${emailHint}. Il est valable 5 minutes.`
-                            : "Entrez le code de votre application d'authentification"}
+                            : emailOnly
+                              ? 'Envoi du code à votre adresse e-mail...'
+                              : "Entrez le code de votre application d'authentification"}
                   </p>
                 </div>
 
@@ -1031,7 +1045,7 @@ function LoginForm() {
                             ? 'Envoi...'
                             : emailHint ? 'Renvoyer le code' : 'Recevoir le code par e-mail'}
                         </button>
-                        {emailHint && (
+                        {emailHint && !emailOnly && (
                           <button
                             type="button"
                             onClick={() => {
@@ -1047,7 +1061,7 @@ function LoginForm() {
                       </div>
                     )}
 
-                    {!needsSetup && (
+                    {!needsSetup && !emailOnly && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1072,6 +1086,7 @@ function LoginForm() {
                         setRecoveryMode(false);
                         setRecoveryCode('');
                         setEmailCodeAvailable(false);
+                        setEmailOnly(false);
                         setEmailHint('');
                         setError('');
                       }}
