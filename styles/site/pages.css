@@ -246,33 +246,6 @@
 .sk-more span { transition: transform .2s var(--ease); }
 .sk-more:hover span { transform: translate(2px, -2px); }
 /* ---------- Tarifs (les offres : plans.css) ---------- */
-/* Options : une grille tarifaire dans une bande teal pâle, l'intitulé en encoche
-   (même famille que la bande « En chiffres » de l'accueil). Une ligne par option,
-   le prix à droite, en gros. */
-.rate { position: relative; border-radius: 22px; background: var(--accent-soft); padding: 66px 44px 14px; }
-.rate .dock { --dr: 22px; }
-.rate ul { list-style: none; }
-.rate li {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px 56px; align-items: center;
-  padding: 26px 0;
-  border-top: 1px solid rgba(6,108,108,.16);
-}
-.rate li:first-child { border-top: 0; padding-top: 4px; }
-.rate h3 { font-size: 19px; font-weight: 800; }
-.rate-copy p { margin-top: 5px; max-width: 580px; font-size: 13.5px; color: var(--muted); }
-.rate-price { text-align: right; }
-.rate-price b {
-  display: block;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 2.4vw, 32px); font-weight: 800;
-  letter-spacing: -.03em; line-height: 1;
-  color: var(--teal);
-  font-variant-numeric: tabular-nums;
-}
-.rate-price i { display: block; margin-top: 7px; font-style: normal; font-size: 12.5px; color: var(--muted); }
-.rate-price i + i { margin-top: 2px; }
-
 /* Fonctionnalités Entreprise : mise en page éditoriale, le titre à gauche qui
    reste en vue, la liste numérotée à droite, séparée par des filets. */
 .ent { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: start; }
@@ -858,9 +831,6 @@ main > .cta:last-child { margin-bottom: var(--inset); }
   .sk-chips li:nth-child(n + 4) { display: none; }
   .sk-shot { position: static; width: auto; margin: 18px calc(-1 * var(--sk-pad)) calc(-1 * var(--sk-pad)) 0; }
   .sk-shot img { max-height: clamp(130px, 22vh, 220px); object-fit: cover; object-position: 0 0; border-radius: 12px 0 0 0; box-shadow: none; }
-  .rate { padding: 62px 22px 10px; }
-  .rate li { grid-template-columns: 1fr; gap: 10px; padding: 20px 0; }
-  .rate-price { text-align: left; }
   .ent-list li { grid-template-columns: 32px minmax(0, 1fr); gap: 16px; padding: 22px 0; }
   .ent-list .feat-ico { display: none; }
   .contact { grid-template-columns: 1fr; gap: 36px; }

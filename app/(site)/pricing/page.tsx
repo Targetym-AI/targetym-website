@@ -27,8 +27,8 @@ export default function PricingPage() {
     <>
       <section className="page-head">
         <p className="eyebrow">Tarification</p>
-        <h1>Des tarifs clairs, <span>en FCFA et sans surprise</span></h1>
-        <p className="lead">Choisissez l&apos;offre adaptée à la taille de votre équipe et à vos besoins RH. Pas de frais cachés, pas de mauvaise surprise à la facture.</p>
+        <h1>Des tarifs clairs, <span>affichés en FCFA</span></h1>
+        <p className="lead">Choisissez l&apos;offre adaptée à la taille de votre équipe et à vos besoins RH.</p>
         <div className="actions"><span className="pill"><i aria-hidden="true"></i>Essai gratuit 15 jours, sans carte bancaire</span></div>
       </section>
 
@@ -37,30 +37,6 @@ export default function PricingPage() {
           <h2 className="head-duo" id="plans-title">Quatre offres,<span>chacune reprend la précédente</span></h2>
           <p>Vous commencez par ce dont vous avez besoin. Les modules s&apos;ajoutent quand vous changez d&apos;offre.</p>
         </Plans>
-      </section>
-
-      <section className="section sec-anim" aria-labelledby="opts-title">
-        <p className="eyebrow">Options</p>
-        <h2 className="head-duo" id="opts-title">Ajustez votre abonnement<span>à vos besoins exacts</span></h2>
-        <div className="rate" data-cut>
-          <span className="dock dock-tl" aria-hidden="true"><span className="fig-tag">À la carte</span></span>
-          <ul>
-            <li>
-              <div className="rate-copy">
-                <h3>Filiale en mode Groupe</h3>
-                <p>La maison mère pilote ses filiales depuis un tableau de bord unique.</p>
-              </div>
-              <div className="rate-price"><b>30&nbsp;000 FCFA</b><i>par filiale et par mois</i><i>forfait groupe 100&nbsp;000 FCFA</i></div>
-            </li>
-            <li>
-              <div className="rate-copy">
-                <h3>Support Premium</h3>
-                <p>Un manager de succès client dédié et un support téléphonique 24h/24.</p>
-              </div>
-              <div className="rate-price"><b>Inclus</b><i>dans le plan Entreprise</i></div>
-            </li>
-          </ul>
-        </div>
       </section>
 
       <section className="section sec-anim" aria-labelledby="ent-title">
@@ -122,7 +98,7 @@ export default function PricingPage() {
           </details>
           <details>
             <summary>Comment fonctionne le mode Groupe&nbsp;?</summary>
-            <p>Une maison mère pilote plusieurs filiales depuis un tableau de bord centralisé. Tarif&nbsp;: forfait groupe de 100&nbsp;000 XOF, plus 30&nbsp;000 XOF par filiale et par mois.</p>
+            <p>Une maison mère pilote plusieurs filiales depuis un tableau de bord centralisé. Le multi-entités est compris dans l&apos;offre Entreprise, à {planPrice('entreprise')} par mois.</p>
           </details>
           <details>
             <summary>Mes données sont-elles sécurisées&nbsp;?</summary>
