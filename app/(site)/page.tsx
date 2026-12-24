@@ -13,13 +13,11 @@ import { APP_STORE_URL, PLAY_STORE_URL } from '@/lib/site/links';
 import { planPrice } from '@/lib/site/plans';
 
 export const metadata: Metadata = {
-  title: "Targetym AI — Meilleur Logiciel RH (SIRH) en Afrique augmenté par l'IA",
-  description: "Targetym AI, le SIRH n°1 en Afrique augmenté par l'IA : utilisé au Sénégal, en Côte d'Ivoire, au Bénin, au Cameroun et au Mali. Recrutement, paie, performance et talents avec 30+ agents IA RH.",
+  title: "Targetym AI — Logiciel RH (SIRH) pour l'Afrique, augmenté par l'IA",
+  description: "Targetym AI, le SIRH augmenté par l'IA pour les entreprises en Afrique : utilisé au Sénégal, en Côte d'Ivoire, au Bénin, au Cameroun et au Mali. Recrutement, paie, performance et talents avec 30+ agents IA RH.",
   keywords: [
     'logiciel RH Afrique',
-    'meilleur logiciel RH Afrique',
     'SIRH Afrique',
-    'meilleur SIRH en Afrique',
     'SIRH Sénégal',
     "SIRH Côte d'Ivoire",
     'SIRH Bénin',

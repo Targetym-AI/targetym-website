@@ -7,7 +7,7 @@ import { planPrice } from '@/lib/site/plans';
 
 export const metadata: Metadata = publicPageMetadata({
   title: 'Tarifs SIRH IA en Afrique – Plans Targetym AI',
-  description: `Tarifs du meilleur logiciel RH en Afrique, pour PME et grands groupes au Sénégal, en Côte d'Ivoire, au Bénin, au Cameroun et au Mali : Gratuit jusqu'à 10 employés, puis Essentiel à ${planPrice('essentiel')}, Pro à ${planPrice('pro')} et Entreprise à ${planPrice('entreprise')} par mois.`,
+  description: `Tarifs du logiciel RH Targetym AI, pour PME et grands groupes au Sénégal, en Côte d'Ivoire, au Bénin, au Cameroun et au Mali : Gratuit jusqu'à 10 employés, puis Essentiel à ${planPrice('essentiel')}, Pro à ${planPrice('pro')} et Entreprise à ${planPrice('entreprise')} par mois.`,
   keywords: [
     'tarif SIRH Afrique',
     'prix logiciel RH Afrique',
