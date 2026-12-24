@@ -42,7 +42,6 @@ const BLOG_KEYWORDS = [
   'SIRH Afrique',
   'logiciel RH Afrique',
   'SIRH IA',
-  'meilleur SIRH en Afrique',
   'digitalisation RH Afrique',
   'gestion RH Afrique',
   'SIRH Sénégal',

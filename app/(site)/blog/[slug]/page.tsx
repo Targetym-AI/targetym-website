@@ -68,7 +68,6 @@ function blogKeywords(title: string, category?: string | null): string[] {
     'SIRH Afrique',
     'logiciel RH Afrique',
     'SIRH IA',
-    'meilleur SIRH en Afrique',
     'SIRH Sénégal',
     "logiciel RH Côte d'Ivoire",
     'SIRH Mali',
