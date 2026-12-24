@@ -179,11 +179,13 @@ verifier('next.config.mjs : headers() applique la liste à toutes les routes', a
   assert.equal(regles[0].source, '/:path*');
   for (const k of ATTENDUS) assert.equal(regles[0].headers.filter((h: Entete) => h.key === k).length, 1, k);
 });
-verifier('Google Analytics : script et collecte autorisés, domaines publicitaires absents', () => {
+verifier('Google Analytics : script, collecte et mesure des annonces autorisés, autres domaines publicitaires absents', () => {
   const d = rapport(API, false);
   assert.ok(sources(d, 'script-src').includes('https://*.googletagmanager.com'));
   assert.ok(sources(d, 'connect-src').includes('https://*.google-analytics.com'));
   assert.ok(sources(d, 'img-src').includes('https://*.google-analytics.com'));
+  assert.ok(sources(d, 'connect-src').includes('https://www.google.com'));
+  assert.ok(!sources(d, 'script-src').includes('https://www.google.com'));
   assert.ok(!/doubleclick|googleadservices|googlesyndication/.test(valeur(entetes(API, false), 'Content-Security-Policy-Report-Only')));
 });
 
