@@ -15,8 +15,7 @@
 .head-checks { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 26px; }
 .head-checks li { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
 .head-checks .ico { flex: none; width: 22px; height: 22px; padding: 5px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); stroke-width: 2.6; }
-.page-head .pill + h1, .page-head .stepper + .pill { margin-top: 20px; }
-.page-head .stepper + h1 { margin-top: 26px; }
+.page-head .pill + h1 { margin-top: 20px; }
 
 /* ---------- Cartes de principes (valeurs, avantages) ---------- */
 .pcards { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
@@ -81,16 +80,20 @@
 .legal-table tr:first-child td { border-top: 0; }
 .legal-table td:first-child { width: 32%; background: var(--soft); font-weight: 700; color: var(--ink); }
 
-/* ---------- Essai gratuit : les deux temps ---------- */
-.stepper { list-style: none; display: flex; align-items: center; gap: 12px; }
-.stepper li { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--faint); }
-.stepper li b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); font-family: var(--font-display); font-size: 12px; font-weight: 800; color: var(--muted); }
+/* ---------- Essai gratuit : les étapes du formulaire ---------- */
+.stepper { list-style: none; display: flex; align-items: center; gap: 10px; }
+.stepper li { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--muted); }
+/* Le trait entre deux étapes : il se colore une fois l'étape franchie */
+.stepper li:not(:last-child) { flex: 1 1 auto; }
+.stepper li:not(:last-child)::after { content: ""; flex: 1; min-width: 10px; height: 2px; border-radius: 2px; background: #d5dedb; }
+.stepper li.is-done::after { background: var(--accent); }
+.stepper li button { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.stepper li button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.stepper li b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--card); font-family: var(--font-display); font-size: 12px; font-weight: 800; color: var(--muted); }
 .stepper li b .ico { width: 14px; height: 14px; stroke-width: 3; }
 .stepper li.is-on { color: var(--ink); }
 .stepper li.is-on b { background: var(--accent); color: #fff; }
 .stepper li.is-done b { background: var(--accent-soft); color: var(--accent); }
-.stepper .sep { width: 48px; height: 2px; border-radius: 2px; background: var(--line); }
-.stepper .sep.is-done { background: var(--accent); }
 
 .trial-steps .uc-step h3 { margin-top: auto; padding-top: 48px; font-size: clamp(21px, 1.9vw, 26px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .trial-steps .uc-step p.trial-d { margin-top: 12px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
@@ -123,16 +126,27 @@
 
 /* Le formulaire de demande et sa colonne de repères */
 .req { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 32px; align-items: start; }
-.req .form-card form { margin-top: 0; }
+.req .form-card { scroll-margin-top: 16px; container-type: inline-size; }
+.req .form-card form { margin-top: 30px; }
 .f-set { min-width: 0; border: 0; }
-.f-set-inner { min-width: 0; border: 0; }
-.f-set + .f-set { margin-top: 30px; padding-top: 28px; border-top: 1px solid var(--line); }
-/* Légende flottante : sinon le navigateur la pose sur la bordure du fieldset */
-.f-legend { float: left; width: 100%; padding: 0; margin-bottom: 18px; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--teal); }
-.f-legend + * { clear: both; }
+/* Titre d'étape flottant : sinon le navigateur le pose sur la bordure du fieldset */
+.f-title { float: left; width: 100%; padding: 0; margin-bottom: 20px; font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.f-title:focus { outline: none; }
+/* « Étape 2 sur 5 » : lu par les lecteurs d'écran, affiché quand les libellés du fil sont masqués */
+.f-title small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.f-title + * { clear: both; }
+/* Carte trop étroite pour cinq libellés : le fil ne garde que les numéros */
+@container (max-width: 640px) {
+  .stepper li span { display: none; }
+  .stepper, .stepper li { gap: 5px; }
+  .stepper li:not(:last-child)::after { min-width: 0; }
+  .f-title small { position: static; display: block; width: auto; height: auto; margin-bottom: 4px; clip-path: none; font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+}
+.f-hint { margin-top: -12px; font-size: 13.5px; color: var(--muted); }
+.f-nav { display: flex; gap: 12px; margin-top: 26px; }
+.req .form-card .f-nav .btn { margin-top: 0; }
+.f-nav .btn-mint { flex: 1; }
 .f-stack { display: grid; gap: 20px; }
-.f-lab { display: block; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; }
-.f-lab small { font-weight: 500; color: var(--faint); }
 .f-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .f-chip { position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13.5px; font-weight: 600; line-height: 1.35; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
 .f-chip input { position: absolute; opacity: 0; pointer-events: none; }
@@ -144,6 +158,7 @@
 .f-chip.is-on i svg { opacity: 1; }
 .f-chip:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
 .f-consent { display: flex; align-items: flex-start; gap: 12px; margin-top: 26px; font-size: 13px; line-height: 1.55; color: var(--muted); cursor: pointer; }
+.f-stack .f-consent { margin-top: 0; }
 .f-consent input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
 .f-consent a { color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .f-error { margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: #fdecea; color: #a3261c; font-size: 13.5px; font-weight: 600; }
@@ -279,12 +294,12 @@
   .legal-table td:first-child { width: auto; padding-bottom: 6px; }
   .legal-table td + td { border-top: 0; padding-top: 0; }
   .jobs-empty { padding: 48px 22px; }
-  .stepper li span { display: none; }
   .tv-play span { width: 68px; height: 68px; }
 }
 @media (max-width: 560px) {
   .next-band .btn, .req-back { width: 100%; justify-content: center; }
-  .stepper .sep { width: 32px; }
+  .f-nav { flex-direction: column-reverse; }
+  .f-nav .btn { width: 100%; justify-content: center; }
 }
 
 /* L'intitulé d'article au-dessus du titre, dans le texte légal */
