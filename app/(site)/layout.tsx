@@ -1,4 +1,4 @@
-import { Manrope, Nunito } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import '@/styles/site/styles.css';
 import '@/styles/site/pages.css';
@@ -11,16 +11,17 @@ import SiteEffects from '@/components/site/SiteEffects';
 import Analytics, { CutBootstrap } from '@/components/site/Analytics';
 import { rootMetadata } from '@/lib/seo';
 
-const nunito = Nunito({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
+/* Polices servies depuis le dépôt : la construction ne dépend pas de Google Fonts. */
+const nunito = localFont({
+  src: '../fonts/nunito-latin.woff2',
+  weight: '500 800',
   variable: '--font-nunito',
   display: 'swap',
 });
 
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const manrope = localFont({
+  src: '../fonts/manrope-latin.woff2',
+  weight: '400 700',
   variable: '--font-manrope',
   display: 'swap',
 });
