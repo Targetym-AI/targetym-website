@@ -31,6 +31,7 @@ Ce dépôt ne possède pas de schéma de base de données. Les données et l'aut
 - Le refresh token reste dans le cookie HTTP-only de l'API ; les appels d'authentification utilisent `credentials: 'include'`.
 - Après connexion, le site redirige vers le dashboard configuré sans paramètre sensible.
 - Google Analytics (`G-V7K9V9VJ9V`, `lib/site/googleTag.ts`) est la seule propriété Google à recevoir des données, par la balise `GT-K8K3SHQQ`. Ne pas charger `gtag/js?id=G-V7K9V9VJ9V` : côté Google, cet identifiant appartient à une balise combinée qui envoie aussi à quatre autres propriétés et à Google Ads. La mesure ne se charge qu'après accord dans `<Consent />`, jamais sur les pages de compte (`(legacy)`), dont l'URL peut porter un jeton.
+- L'accord envoie `analytics_storage`, `ad_storage` et `ad_user_data` à `granted`, `ad_personalization` à `denied` (`gcs=G111`). Si la portée de l'accord ou son texte change, augmenter `v` dans `lib/site/consent.ts` pour le redemander.
 - `generate_lead` part après confirmation du serveur, avec `lead_type` (`essai` ou `contact`) pour seul paramètre : aucun champ de formulaire dans les événements.
 
 ## Fait

@@ -1,6 +1,7 @@
 /* Google Analytics 4, seul service Google de mesure du site. Rien n'est chargé tant que le
    visiteur n'a pas accepté : <Consent /> appelle startGoogle et stopGoogle selon son choix.
-   Aucun usage publicitaire : signaux Google et stockage publicitaire restent refusés. */
+   L'accord couvre l'audience et l'efficacité de nos annonces Google Ads (ad_storage,
+   ad_user_data). Jamais le ciblage : personnalisation et signaux Google restent refusés. */
 
 import { CONSENT_MAX_AGE } from './consent';
 
@@ -12,6 +13,19 @@ export const GA_ID = 'G-V7K9V9VJ9V';
 const TAG_ID = 'GT-K8K3SHQQ';
 const DISABLE_KEY = `ga-disable-${GA_ID}` as const;
 
+const GRANTED = {
+  analytics_storage: 'granted',
+  ad_storage: 'granted',
+  ad_user_data: 'granted',
+  ad_personalization: 'denied',
+};
+const DENIED = {
+  analytics_storage: 'denied',
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+};
+
 declare global {
   interface Window {
     dataLayer?: unknown[];
@@ -22,7 +36,11 @@ declare global {
 
 export function startGoogle() {
   window[DISABLE_KEY] = false;
-  if (window.gtag) return;
+  if (window.gtag) {
+    // Accord redonné après un retrait, sans rechargement de la page.
+    window.gtag('consent', 'update', GRANTED);
+    return;
+  }
 
   const layer = (window.dataLayer = window.dataLayer || []);
   // gtag.js n'accepte que l'objet « arguments », pas un tableau.
@@ -30,12 +48,7 @@ export function startGoogle() {
     // eslint-disable-next-line prefer-rest-params
     layer.push(arguments);
   };
-  window.gtag('consent', 'default', {
-    analytics_storage: 'granted',
-    ad_storage: 'denied',
-    ad_user_data: 'denied',
-    ad_personalization: 'denied',
-  });
+  window.gtag('consent', 'default', GRANTED);
   window.gtag('js', new Date());
   window.gtag('config', TAG_ID, {
     allow_google_signals: false,
@@ -52,10 +65,12 @@ export function startGoogle() {
 
 /* Refus, retrait ou absence de choix : plus rien n'est mesuré (un événement antérieur au
    retrait peut encore partir, Google les groupe par 5 s), et les cookies Google sont effacés,
-   y compris ceux que les anciens tags déposaient sans accord (_ga_…, _gcl_au). */
+   y compris ceux que les anciens tags déposaient sans accord (_ga_…, _gcl_…). */
 export function stopGoogle() {
   window[DISABLE_KEY] = true;
-  const names = document.cookie.split('; ').map((c) => c.split('=')[0]).filter((n) => /^(_ga|_ga_.+|_gcl_au)$/.test(n));
+  window.gtag?.('consent', 'update', DENIED);
+  try { localStorage.removeItem('_gcl_ls'); } catch {}
+  const names = document.cookie.split('; ').map((c) => c.split('=')[0]).filter((n) => /^(_ga|_ga_.+|_gcl_.+)$/.test(n));
   const parts = location.hostname.split('.');
   const domains = ['', ...parts.map((_, i) => `; domain=${parts.slice(i).join('.')}`)];
   for (const name of names) {

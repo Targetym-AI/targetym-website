@@ -118,7 +118,7 @@ export default function Consent({ campaigns }: { campaigns: boolean }) {
           <h2 id={titleId} className="consent__title">Mesure d&apos;audience</h2>
           <p className="consent__text">
             Avec votre accord, Google Analytics dépose des cookies pour mesurer les visites, les pages
-            vues et les demandes envoyées.{' '}
+            vues, les demandes envoyées et l&apos;efficacité de nos publicités.{' '}
             {campaigns && <>Nous comptons aussi le lien qui vous a amené ici (LinkedIn, brochure, e-mail).{' '}</>}
             Sans votre accord, Google Analytics n&apos;est pas chargé. Ces mesures ne servent pas à vous
             cibler avec de la publicité.{' '}
@@ -155,8 +155,8 @@ export default function Consent({ campaigns }: { campaigns: boolean }) {
             <div>
               <ui-field-label {...upgraded} class="consent-dialog__name">Mesure d&apos;audience</ui-field-label>
               <ui-field-description {...upgraded} class="consent-dialog__hint">
-                Google Analytics mesure les visites, les pages vues et les demandes envoyées, avec des
-                cookies.{campaigns && <> Nous comptons aussi le lien qui vous a amené ici.</>}
+                Google Analytics mesure les visites, les pages vues, les demandes envoyées et
+                l&apos;efficacité de nos publicités, avec des cookies.{campaigns && <> Nous comptons aussi le lien qui vous a amené ici.</>}
               </ui-field-description>
             </div>
             <ui-switch {...upgraded} ref={switchRef} class="consent-switch">
