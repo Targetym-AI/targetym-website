@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckIco, LineIco } from '@/components/site/icons';
 import { TRIAL_SPEC, validateForm } from '@/lib/site/formValidation';
+import { trackLead } from '@/lib/site/googleTag';
 import { challenges, companySizes, countries, objectives, sectors, sources, steps } from './options';
 
 type ListField = 'mainChallenges' | 'mainObjectives';
@@ -168,10 +169,12 @@ export default function TrialFlow() {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? 'Erreur inconnue');
       }
+      // Le champ piège rempli reçoit aussi un succès, sans demande envoyée : rien à mesurer.
+      if (!form.info_supp) trackLead('essai');
+      // Le bouton reste désactivé jusqu'à la page suivante : la demande ne part qu'une fois.
       router.push('/essai-gratuit/confirmation');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'envoi. Veuillez réessayer.");
-    } finally {
       setLoading(false);
     }
   };

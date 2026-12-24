@@ -9,6 +9,7 @@ import type { UiSwitchElement } from '@ui-sdk/web/switch';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { allows, CONSENT_KEY, readChoice, saveChoice, type ConsentChoice } from '@/lib/site/consent';
+import { startGoogle, stopGoogle } from '@/lib/site/googleTag';
 
 /* Les éléments ui-* sont promus (data-slot, ARIA) avant l'hydratation : React ne doit pas s'en plaindre. */
 const upgraded = { suppressHydrationWarning: true } as const;
@@ -18,10 +19,10 @@ const ATTRIBUTION_SCRIPT = '/assets/js/site-attribution.js?v=1';
 /* Clé de session du script (« attribution:<data-site> »), pour purger une visite sans accord. */
 const ATTRIBUTION_SESSION_KEY = 'attribution:targetym';
 
-/* Bandeau de choix, panneau de préférences et chargement du script de mesure H&C. Monté
-   seulement quand la mesure est configurée côté serveur (voir le layout). Le Google tag de
-   Analytics.tsx n'est pas piloté ici : il garde sa propre configuration. */
-export default function Consent() {
+/* Bandeau de choix, panneau de préférences et chargement des mesures d'audience : Google
+   Analytics, seulement après accord, et le script H&C si le collecteur est configuré
+   (`campaigns`, voir le layout). */
+export default function Consent({ campaigns }: { campaigns: boolean }) {
   const dialogRef = useRef<HTMLElement>(null);
   const switchRef = useRef<HTMLElement>(null);
   const current = useRef<ConsentChoice | null>(null);
@@ -57,7 +58,7 @@ export default function Consent() {
 
     // Le script lit window.hcConsent dès son exécution et document.currentScript pour ses
     // attributs : il est inséré une fois l'API prête, en script classique non différé.
-    if (!document.querySelector('script[data-site="targetym"]')) {
+    if (campaigns && !document.querySelector('script[data-site="targetym"]')) {
       const script = document.createElement('script');
       script.src = ATTRIBUTION_SCRIPT;
       script.async = false;
@@ -69,7 +70,14 @@ export default function Consent() {
     return () => {
       delete window.hcConsent;
     };
-  }, []);
+  }, [campaigns]);
+
+  // Google suit le choix, d'où qu'il vienne : bandeau, panneau, autre onglet ou visite passée.
+  useEffect(() => {
+    if (!mounted) return;
+    if (allows(choice, 'audience')) startGoogle();
+    else stopGoogle();
+  }, [choice, mounted]);
 
   // Un choix fait dans un autre onglet vaut ici aussi : le retrait coupe la mesure partout.
   useEffect(() => {
@@ -109,9 +117,11 @@ export default function Consent() {
         <section className="consent" aria-labelledby={titleId}>
           <h2 id={titleId} className="consent__title">Mesure d&apos;audience</h2>
           <p className="consent__text">
-            Avec votre accord, nous comptons votre visite et le lien qui vous a amené ici (LinkedIn,
-            brochure, e-mail) pour savoir quelles campagnes fonctionnent. Cette mesure n&apos;est pas
-            utilisée à des fins publicitaires.{' '}
+            Avec votre accord, Google Analytics dépose des cookies pour mesurer les visites, les pages
+            vues et les demandes envoyées.{' '}
+            {campaigns && <>Nous comptons aussi le lien qui vous a amené ici (LinkedIn, brochure, e-mail).{' '}</>}
+            Sans votre accord, Google Analytics n&apos;est pas chargé. Ces mesures ne servent pas à vous
+            cibler avec de la publicité.{' '}
             <Link href="/privacy#article-8">En savoir plus</Link>
           </p>
           <div className="consent__actions">
@@ -143,10 +153,10 @@ export default function Consent() {
 
           <ui-field {...upgraded} class="consent-dialog__item">
             <div>
-              <ui-field-label {...upgraded} class="consent-dialog__name">Mesure d&apos;audience des campagnes</ui-field-label>
+              <ui-field-label {...upgraded} class="consent-dialog__name">Mesure d&apos;audience</ui-field-label>
               <ui-field-description {...upgraded} class="consent-dialog__hint">
-                Compte votre visite et le lien qui vous a amené ici. Les données servent uniquement à
-                comparer nos campagnes.
+                Google Analytics mesure les visites, les pages vues et les demandes envoyées, avec des
+                cookies.{campaigns && <> Nous comptons aussi le lien qui vous a amené ici.</>}
               </ui-field-description>
             </div>
             <ui-switch {...upgraded} ref={switchRef} class="consent-switch">
@@ -155,8 +165,8 @@ export default function Consent() {
           </ui-field>
 
           <p className="consent-dialog__note">
-            Ce choix ne concerne que la mesure des campagnes Targetym. Les autres traceurs sont décrits
-            dans la <Link href="/privacy#article-8">politique de confidentialité</Link>.
+            Si vous désactivez la mesure, Google Analytics s&apos;arrête aussitôt et ses cookies sont
+            effacés. Détails dans la <Link href="/privacy#article-8">politique de confidentialité</Link>.
           </p>
 
           <div className="consent-dialog__actions">

@@ -1,9 +1,10 @@
-/* Choix de cookies du visiteur, gardé dans le navigateur. Seule la mesure d'audience des
-   campagnes demande un accord ici : tant qu'aucun choix n'est enregistré, elle reste coupée.
+/* Choix de cookies du visiteur, gardé dans le navigateur. La mesure d'audience (Google
+   Analytics et campagnes H&C) demande un accord : sans choix enregistré, elle reste coupée.
+   v: 2 depuis l'ajout de Google : un accord v1 ne portait que sur les campagnes, il est redemandé.
    Le script de mesure lit ce choix par window.hcConsent et suit ses changements par
    l'événement « hc:consent », le même contrat que sur TATEA et OHADY. */
 
-export type ConsentChoice = { v: 1; t: number; audience: boolean };
+export type ConsentChoice = { v: 2; t: number; audience: boolean };
 export type ConsentCategory = 'necessary' | 'audience';
 
 export type ConsentApi = {
@@ -26,7 +27,7 @@ export function readChoice(now = Date.now()): ConsentChoice | null {
   try {
     const saved = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null');
     if (
-      saved?.v === 1 &&
+      saved?.v === 2 &&
       typeof saved.t === 'number' &&
       typeof saved.audience === 'boolean' &&
       now - saved.t < CONSENT_MAX_AGE
@@ -39,7 +40,7 @@ export function readChoice(now = Date.now()): ConsentChoice | null {
 }
 
 export function saveChoice(audience: boolean, now = Date.now()): ConsentChoice {
-  const choice: ConsentChoice = { v: 1, t: now, audience };
+  const choice: ConsentChoice = { v: 2, t: now, audience };
   try {
     localStorage.setItem(CONSENT_KEY, JSON.stringify(choice));
   } catch {
