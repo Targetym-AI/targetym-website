@@ -8,15 +8,18 @@ function PlusIco() {
 }
 
 /* Les quatre offres en escalier. Chaque marche repose sur les offres qu'elle contient :
-   au pied des cartes, les strates « Tout … » s'alignent d'une colonne à l'autre et portent
-   la couleur de l'offre reprise. Le titre (`children`) occupe le vide au-dessus des premières marches. */
+   au pied des cartes, les strates « Tout … » s'alignent d'une colonne à l'autre.
+   Même jeu que les cartes modules de l'accueil : blanches, elles s'allument en vert au
+   survol, et le lien s'étire sur toute la carte. La flèche loge dans l'encoche.
+   Le titre (`children`) occupe le vide au-dessus des premières marches. */
 export default function Plans({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="stair">
         <div className="stair-head">{children}</div>
         {PLANS.map((plan, i) => (
-          <article key={plan.id} className={`stair-step is-${plan.id}`} aria-labelledby={`plan-${plan.id}`}>
+          <article key={plan.id} className={`stair-step is-${plan.id}`} aria-labelledby={`plan-${plan.id}`} data-cut>
+            <span className="stair-arrow" aria-hidden="true">↗</span>
             <h3 id={`plan-${plan.id}`}>{plan.name}</h3>
             <p className="stair-pitch">{plan.pitch}</p>
             <p className="stair-price"><b>{montant(plan.price)}</b> <span>{plan.unit}</span></p>
@@ -26,7 +29,7 @@ export default function Plans({ children }: { children: ReactNode }) {
             </ul>
             {i > 0 && (
               <ul className="stair-base" aria-label="Offres reprises">
-                {PLANS.slice(0, i).reverse().map((below) => <li key={below.id} className={`is-${below.id}`}>Tout {below.name}</li>)}
+                {PLANS.slice(0, i).reverse().map((below) => <li key={below.id}>Tout {below.name}</li>)}
               </ul>
             )}
           </article>

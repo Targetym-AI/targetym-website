@@ -21,23 +21,76 @@
 .stair-head p { margin-top: 16px; max-width: 460px; font-size: 15px; color: #46564f; }
 .stair-head p a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
-/* Une teinte par offre, du blanc à l'encre. La strate qui reprend une offre porte la même. */
-.stair .is-gratuit    { --step-bg: #fff;           --step-ink: var(--ink); --step-soft: #5c6b67; --step-mark: var(--accent); }
-.stair .is-essentiel  { --step-bg: #b7d8d3;        --step-ink: var(--ink); --step-soft: #35504a; --step-mark: var(--accent); }
-.stair .is-pro        { --step-bg: var(--accent);  --step-ink: #fff;       --step-soft: #cfe5e3; --step-mark: #a9ddd3; }
-.stair .is-entreprise { --step-bg: var(--ink);     --step-ink: #fff;       --step-soft: #a9bab6; --step-mark: #7fd8c4; }
-
+/* Les cartes : blanches toutes les quatre. Au survol (ou au clavier), la carte
+   s'allume en vert, comme les cartes modules. */
 .stair-step {
+  --step-bg: var(--card); --step-ink: var(--ink); --step-soft: #5c6b67; --step-mark: var(--accent);
+  --step-base: var(--soft);                               /* fond des strates */
+  --dr: 18px;                                             /* rayon de la carte, repris pour les coins de l'encoche */
+  --sw: 44px; --sh: 44px; --gap: 10px;                    /* dans l'encoche : la flèche, et l'air de la grille */
+  --nw: calc(var(--sw) + var(--gap)); --nh: calc(var(--sh) + var(--gap));
+  position: relative; isolation: isolate;
   display: flex; flex-direction: column;
   min-width: 0;
   padding: 24px 10px 10px;
-  border-radius: 18px;
-  background: var(--step-bg);
   color: var(--step-ink);
+  transition: color .3s var(--ease);
 }
-.stair-step > :not(.stair-base) { margin-inline: 14px; }
+/* Le corps de la carte, moins l'encoche haut-droite. Même forme et même découpe animée que
+   les cartes de Solutions (.sk-body, pages.css), mais le masque dessine ce qui reste au lieu
+   de retirer le coin d'un aplat : le vert du survol laissait sinon un filet dans l'encoche.
+   Les morceaux se chevauchent d'un pixel, pour ne pas laisser de joint dans la carte. */
+.stair-step::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: var(--dr);
+  background: var(--step-bg);
+  transition: background-color .3s var(--ease);
+  --bit: calc(var(--dr) + 1px);
+  mask:
+    linear-gradient(#000 0 0) left 0 bottom 0 / calc(100% - var(--nw)) calc(100% - var(--dr)),                  /* à gauche de l'encoche */
+    linear-gradient(#000 0 0) left 0 bottom 0 / calc(100% - var(--nw) - var(--dr)) 100%,
+    radial-gradient(circle at 1px calc(100% - 1px), #000 calc(var(--dr) - .5px), transparent var(--dr)) right var(--nw) top 0 / var(--bit) var(--bit),
+    linear-gradient(#000 0 0) left 0 bottom 0 / calc(100% - var(--dr)) calc(100% - var(--nh)),                  /* sous l'encoche */
+    linear-gradient(#000 0 0) left 0 bottom 0 / 100% calc(100% - var(--nh) - var(--dr)),
+    radial-gradient(circle at 1px calc(100% - 1px), #000 calc(var(--dr) - .5px), transparent var(--dr)) right 0 top var(--nh) / var(--bit) var(--bit),
+    radial-gradient(circle at 100% 0, transparent calc(var(--dr) - .5px), #000 var(--dr)) right calc(var(--nw) - var(--dr)) top calc(var(--nh) - var(--dr)) / var(--bit) var(--bit);   /* le creux */
+  mask-repeat: no-repeat;
+}
+.stair-step:hover, .stair-step:focus-within {
+  --step-bg: var(--accent); --step-ink: var(--accent-ink); --step-soft: rgba(255,255,255,.78); --step-mark: #a9ddd3;
+  --step-base: rgba(255,255,255,.14);
+}
+
+/* L'arrivée : les cartes se lèvent une à une (card-in, styles.css). En escalier, chacune
+   commence une marche plus haut que la précédente : on rattrape cette marche, plus un
+   temps, pour qu'elles montent bien de gauche à droite. */
+@supports (animation-timeline: view()) {
+  .stair-step {
+    --lag: calc(var(--i, 0) * (var(--step-up, 0px) + 5vh));
+    animation: card-in linear both;
+    animation-timeline: view();
+    animation-range: entry var(--lag) entry calc(40vh + var(--lag));
+  }
+}
+
+/* La flèche, posée dans l'encoche. À l'arrivée, l'encoche se découpe puis la flèche s'y pose. */
+.stair-arrow {
+  position: absolute; top: 0; right: 0;
+  display: grid; place-items: center;
+  width: var(--sw); height: var(--sh);
+  border-radius: 50%;
+  background: var(--card); color: var(--ink);
+  font-size: 17px; font-weight: 700;
+  transition: background-color .3s ease, color .3s ease;
+}
+.stair-step.cut-armed::before { animation: sk-cut .8s var(--ease) .1s backwards paused; }
+.stair-step.cut-armed .stair-arrow { animation: slide-a .6s var(--ease) .6s backwards paused; }
+.stair-step.is-cut::before, .stair-step.is-cut .stair-arrow { animation-play-state: running; }
+.stair-step:hover .stair-arrow, .stair-step:focus-within .stair-arrow { background: var(--accent); color: var(--accent-ink); }
+
+.stair-step > :not(.stair-base, .stair-arrow) { margin-inline: 14px; }
 .stair-step h3 { font-size: 21px; font-weight: 800; }
-.stair-pitch { margin-top: 5px; font-size: 13.5px; line-height: 1.45; color: var(--step-soft); }
+.stair-pitch { margin-top: 5px; font-size: 13.5px; line-height: 1.45; color: var(--step-soft); transition: color .3s ease; }
 .stair-price { margin-top: 20px; }
 .stair-price b {
   display: block;
@@ -46,17 +99,16 @@
   letter-spacing: -.04em; line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.stair-price span { display: block; margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--step-soft); }
+.stair-price span { display: block; margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--step-soft); transition: color .3s ease; }
 
 .stair-cta { justify-content: center; margin-top: 20px; padding: 12px 18px; font-size: 14.5px; background: var(--accent); color: #fff; }
-.stair-cta:hover { background: var(--accent-hover); }
-.is-pro .stair-cta, .is-entreprise .stair-cta { background: #fff; color: var(--ink); }
-.is-pro .stair-cta:hover, .is-entreprise .stair-cta:hover { background: var(--accent-soft); }
-.is-pro .stair-cta:focus-visible, .is-entreprise .stair-cta:focus-visible { outline-color: #7fd8c4; }
+.stair-cta::after { content: ""; position: absolute; inset: 0; border-radius: var(--dr); }   /* toute la carte est cliquable */
+.stair-step:hover .stair-cta, .stair-step:focus-within .stair-cta { background: var(--card); color: var(--accent); }
+.stair-cta:focus-visible { outline-color: #fff; }
 
 .stair-adds { list-style: none; display: grid; gap: 9px; margin-top: 22px; padding-bottom: 20px; font-size: 14px; line-height: 1.4; }
 .stair-adds li { display: flex; align-items: flex-start; gap: 9px; }
-.stair-adds .ico { flex: none; width: 16px; height: 16px; margin-top: 2px; stroke-width: 2.6; color: var(--step-mark); }
+.stair-adds .ico { flex: none; width: 16px; height: 16px; margin-top: 2px; stroke-width: 2.6; color: var(--step-mark); transition: color .3s ease; }
 
 /* Les strates : même hauteur dans toutes les colonnes, posées au pied de la marche */
 .stair-base { list-style: none; display: grid; gap: 5px; margin-top: auto; }
@@ -64,8 +116,9 @@
   display: flex; align-items: center;
   height: var(--course); padding: 0 14px;
   border-radius: 10px;
-  background: var(--step-bg); color: var(--step-ink);
+  background: var(--step-base);
   font-size: 13px; font-weight: 700;
+  transition: background-color .3s ease;
 }
 
 .stair-note { margin-top: 20px; text-align: center; font-size: 13px; color: var(--muted); }
@@ -77,18 +130,24 @@
     grid-template-rows: repeat(3, minmax(var(--rise), auto)) auto;
   }
   .stair-head { grid-area: 1 / 1 / 3 / 3; }
+  .stair-step { --step-up: calc(var(--rise) + 10px); }
   .stair-step.is-gratuit    { grid-area: 4 / 1 / 5 / 2; }
-  .stair-step.is-essentiel  { grid-area: 3 / 2 / 5 / 3; }
-  .stair-step.is-pro        { grid-area: 2 / 3 / 5 / 4; }
-  .stair-step.is-entreprise { grid-area: 1 / 4 / 5 / 5; }
+  .stair-step.is-essentiel  { grid-area: 3 / 2 / 5 / 3; --i: 1; }
+  .stair-step.is-pro        { grid-area: 2 / 3 / 5 / 4; --i: 2; }
+  .stair-step.is-entreprise { grid-area: 1 / 4 / 5 / 5; --i: 3; }
 }
 @media (min-width: 621px) and (max-width: 1080px) {
   .stair { grid-template-columns: 1fr 1fr; }
   .stair-head { grid-column: 1 / -1; }
+  .stair-step:nth-of-type(even) { --i: 1; }
 }
 /* Empilées, une carte n'a plus de voisine sur qui s'aligner : la strate la plus haute dit tout */
 @media (max-width: 620px) {
   .stair { padding: 10px; border-radius: 24px; }
   .stair-head { padding: 20px 14px 14px; }
   .stair-base li:nth-child(n + 2) { display: none; }
+}
+/* La règle générale (*, styles.css) n'atteint pas les pseudo-éléments */
+@media (prefers-reduced-motion: reduce) {
+  .stair-step::before { animation: none !important; transition: none !important; }
 }
