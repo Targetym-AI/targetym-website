@@ -20,7 +20,7 @@ export const metadata: Metadata = publicPageMetadata({
   path: '/cgv',
 });
 
-const lastUpdated = 'Juin 2026';
+const lastUpdated = 'Décembre 2026';
 
 const toc = [
   { id: 'preambule', label: 'Préambule' },
@@ -120,7 +120,7 @@ export default function CgvPage() {
       </div>
       <h2 id="article-2"><small>Article 2</small>Application, Objet et Opposabilité des CGV</h2>
       <p>
-        Les présentes CGV définissent les droits et obligations de la Société et du Client dans le cadre de la mise à disposition de la Plateforme TARGETYM AI en mode SaaS. Elles sont opposables au Client dès le règlement de la Facture ou, à défaut, dès le début d&apos;une période d&apos;essai gratuit de <strong>14 jours</strong>. Le Client déclare avoir pris connaissance des CGV préalablement à toute souscription.
+        Les présentes CGV définissent les droits et obligations de la Société et du Client dans le cadre de la mise à disposition de la Plateforme TARGETYM AI en mode SaaS. Elles sont opposables au Client dès le règlement de la Facture ou, à défaut, dès le début d&apos;une période d&apos;essai gratuit de <strong>15 jours</strong>. Le Client déclare avoir pris connaissance des CGV préalablement à toute souscription.
       </p>
       <h2 id="article-3"><small>Article 3</small>Souscription et Facture</h2>
       <p>
