@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { trackLead } from '@/lib/site/googleTag';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
 
@@ -34,6 +35,7 @@ export default function ContactForm() {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error ?? 'Erreur lors de l\'envoi du message.');
       }
+      if (!field('info_supp')) trackLead('contact');
       setStatus('done');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Erreur lors de l\'envoi. Veuillez réessayer.');

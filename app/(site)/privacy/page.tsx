@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/site/legal/LegalPage';
 import { publicPageMetadata } from '@/lib/seo';
+import { attributionActive } from '@/lib/site/attribution';
 import { configChatwoot } from '@/lib/site/assistant/chatwoot';
 
 export const metadata: Metadata = publicPageMetadata({
@@ -22,7 +23,7 @@ export const metadata: Metadata = publicPageMetadata({
   path: '/privacy',
 });
 
-const lastUpdated = 'Avril 2026';
+const lastUpdated = 'Décembre 2026';
 
 const toc = [
   { id: 'article-1', k: '1', label: 'Qui traite vos données ?' },
@@ -137,12 +138,14 @@ export default function PrivacyPage() {
       <h2 id="article-8"><small>Article 8</small>Cookies et traceurs</h2>
       <p>Targetym AI utilise les catégories de cookies suivantes :</p>
       <ul>
-        <li><strong>Cookies strictement nécessaires</strong> : fonctionnement du site, authentification - ne peuvent être refusés</li>
+        <li><strong>Cookies strictement nécessaires</strong> : fonctionnement du site, authentification, mémorisation de votre choix de cookies pendant six mois - ne peuvent être refusés</li>
         <li><strong>Cookies fonctionnels</strong> : mémorisation de vos préférences de navigation</li>
-        <li><strong>Cookies statistiques et analytiques</strong> : mesure d&apos;audience (ex. Google Analytics)</li>
+        <li><strong>Cookies de mesure d&apos;audience</strong> : Google Analytics (cookies <code>_ga</code> et <code>_ga_V7K9V9VJ9V</code>, conservés six mois au plus après votre dernière visite) - déposés uniquement si vous cliquez sur &laquo;&nbsp;Accepter&nbsp;&raquo; ou activez la mesure dans &laquo;&nbsp;Gérer mes cookies&nbsp;&raquo;</li>
+        {attributionActive() && <li><strong>Mesure des campagnes Targetym</strong> : sans cookie, avec le même accord ; votre visite et le lien qui vous a amené ici (LinkedIn, brochure, e-mail), gardés dans votre navigateur le temps de la session</li>}
         {chatEquipe && <li><strong>Chat du site</strong> : sans cookie ; la conversation en cours est gardée sept jours dans le stockage de votre navigateur, pour pouvoir la reprendre</li>}
       </ul>
-      <p>Le dépôt de cookies non essentiels est subordonné à votre consentement, recueilli lors de votre première visite. Vous pouvez retirer votre consentement à tout moment via le lien &laquo;&nbsp;Gérer mes cookies&nbsp;&raquo; en bas du site.</p>
+      <p><strong>Ce que mesure Google Analytics.</strong> Les visites, les pages vues, les interactions avec le site, le type d&apos;appareil, la zone géographique approximative et l&apos;envoi d&apos;une demande d&apos;essai ou de contact. Pour une demande, seul son type (&laquo;&nbsp;essai&nbsp;&raquo; ou &laquo;&nbsp;contact&nbsp;&raquo;) est transmis&nbsp;: jamais votre nom, votre e-mail, votre téléphone ni votre poste. Google traite ces données pour notre compte et peut le faire hors du Sénégal. Les fonctions publicitaires de Google sont désactivées, et les pages de connexion et de mot de passe ne sont pas mesurées.</p>
+      <p><strong>Votre choix.</strong> Tant que vous n&apos;avez pas accepté, Google Analytics n&apos;est pas chargé et ne reçoit rien. Refuser ne change rien à votre utilisation du site. Votre choix vaut six mois, puis nous vous le redemandons. Vous pouvez retirer votre consentement à tout moment via le lien &laquo;&nbsp;Gérer mes cookies&nbsp;&raquo; en bas du site&nbsp;: la mesure s&apos;arrête aussitôt et les cookies de Google Analytics sont effacés.</p>
 
       <h2 id="article-9"><small>Article 9</small>Vos droits sur vos données personnelles</h2>
       <p>Conformément aux articles 26 à 38 de la Loi n°&nbsp;2008-12, vous disposez des droits suivants :</p>

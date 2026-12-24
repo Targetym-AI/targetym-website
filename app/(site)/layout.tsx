@@ -51,8 +51,8 @@ export default function SiteLayout({
         <SiteEffects />
         {/* Assistant de chat : seulement si NEXT_PUBLIC_ASSISTANT_ACTIF=oui. Relié à Chatwoot si toutes ses variables sont posées. */}
         {process.env.NEXT_PUBLIC_ASSISTANT_ACTIF === 'oui' && (configChatwoot() ? <AssistantSupport /> : <AssistantChat />)}
-        {/* Mesure d'audience H&C : bandeau, panneau de choix et script, seulement si le collecteur est configuré */}
-        {attributionActive() && <Consent />}
+        {/* Bandeau, panneau de choix et mesures d'audience ; celle des campagnes H&C seulement si son collecteur est configuré */}
+        <Consent campaigns={attributionActive()} />
       </body>
     </html>
   );
