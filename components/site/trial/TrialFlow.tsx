@@ -53,11 +53,12 @@ function Chips({ legend, name, options, values, onToggle }: { legend: string; na
   );
 }
 
-/* Essai gratuit en deux temps : la présentation (étapes, vidéo, chiffres),
-   puis le formulaire de qualification envoyé à /api/essai-gratuit */
+/* Essai gratuit : la page s'ouvre sur le formulaire de qualification (étape 2), envoyé à
+   /api/essai-gratuit. Tous les boutons d'essai du site y mènent. La présentation (étape 1 :
+   vidéo, étapes, chiffres) reste accessible depuis le formulaire. */
 export default function TrialFlow() {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>(2);
   const [form, setForm] = useState(initialForm);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -113,7 +114,7 @@ export default function TrialFlow() {
         <section className="page-head split trial-head">
           <div>
             <Stepper current={1} />
-            <p className="pill"><i aria-hidden="true"></i>Essai gratuit · 15 jours · Aucun abonnement</p>
+            <p className="pill"><i aria-hidden="true"></i>Essai gratuit accompagné · 15 jours · Aucun abonnement</p>
             <h1>Démarrez votre essai gratuit <span>de 15 jours en 3 étapes&nbsp;!</span></h1>
             <p className="lead">Profitez de la puissance de Targetym AI — jusqu&apos;à 30 agents IA RH — sans engagement. Remplissez le formulaire et notre équipe vous guide à chaque étape.</p>
             <ul className="head-checks">
@@ -121,7 +122,7 @@ export default function TrialFlow() {
               <li><CheckIco />Accompagnement personnalisé</li>
               <li><CheckIco />Données sécurisées</li>
             </ul>
-            <div className="actions"><button className="btn btn-mint" type="button" onClick={() => go(2)}>Prendre mon rendez-vous <span aria-hidden="true">→</span></button> <Link className="btn btn-plain" href="/contact">Parler à un expert</Link></div>
+            <div className="actions"><button className="btn btn-mint" type="button" onClick={() => go(2)}>Demander mon essai gratuit <span aria-hidden="true">→</span></button> <Link className="btn btn-plain" href="/contact">Parler à un expert</Link></div>
           </div>
           <figure className={videoPlaying ? 'tv is-playing' : 'tv'} data-cut>
             <div className="tv-frame">
@@ -175,7 +176,7 @@ export default function TrialFlow() {
               <h2 id="next-title">Prêt à démarrer&nbsp;? <span>Remplissez le formulaire de demande</span></h2>
               <p>Notre équipe vous contacte sous <strong>24h</strong>.</p>
             </div>
-            <button className="btn btn-mint" type="button" onClick={() => go(2)}>Prendre mon rendez-vous <span aria-hidden="true">→</span></button>
+            <button className="btn btn-mint" type="button" onClick={() => go(2)}>Demander mon essai gratuit <span aria-hidden="true">→</span></button>
           </div>
         </section>
       </>
@@ -186,7 +187,7 @@ export default function TrialFlow() {
     <>
       <section className="page-head">
         <Stepper current={2} />
-        <h1>Prendre mon rendez-vous <span>réponse sous 24&nbsp;h</span></h1>
+        <h1>Demander mon essai gratuit <span>réponse sous 24&nbsp;h</span></h1>
         <p className="lead">Remplissez ce formulaire et notre équipe commerciale vous contactera sous 24h.</p>
       </section>
 
@@ -238,7 +239,7 @@ export default function TrialFlow() {
               {error && <p className="f-error" role="alert">{error}</p>}
 
               <button className="btn btn-mint" type="submit" disabled={loading}>
-                {loading ? <><span className="spin" aria-hidden="true"></span>Envoi en cours…</> : <>Demander ma présentation gratuite <span aria-hidden="true">→</span></>}
+                {loading ? <><span className="spin" aria-hidden="true"></span>Envoi en cours…</> : <>Envoyer ma demande d&apos;essai <span aria-hidden="true">→</span></>}
               </button>
               <p className="f-note">Notre équipe vous contactera sous <strong>24 heures</strong> pour planifier votre présentation.</p>
             </form>
@@ -254,7 +255,7 @@ export default function TrialFlow() {
                 ))}
               </ol>
             </div>
-            <button className="btn btn-plain req-back" type="button" onClick={() => go(1)}><span aria-hidden="true">←</span> Retour à la présentation</button>
+            <button className="btn btn-plain req-back" type="button" onClick={() => go(1)}><span aria-hidden="true">←</span> Voir la présentation</button>
             <p className="f-note">Une question&nbsp;? <Link href="/contact">Écrivez-nous</Link>.</p>
           </aside>
         </div>
