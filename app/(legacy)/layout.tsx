@@ -1,4 +1,4 @@
-import { Nunito, Inter, Lora, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 
 import "./globals.css";
 import "@/styles/site/chrome.css";
@@ -7,32 +7,35 @@ import SiteChrome from "@/components/SiteChrome";
 import Analytics, { CutBootstrap } from "@/components/site/Analytics";
 import { rootMetadata } from "@/lib/seo";
 
-const nunito = Nunito({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+/* Polices servies depuis le dépôt : la construction ne dépend pas de Google Fonts. */
+const nunito = localFont({
+  src: "../fonts/nunito-latin.woff2",
+  weight: "400 900",
   variable: "--font-nunito",
   display: "swap",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const inter = localFont({
+  src: "../fonts/inter-latin.woff2",
+  weight: "300 700",
   variable: "--font-inter",
   display: "swap",
 });
 
-const lora = Lora({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
+const lora = localFont({
+  src: [
+    { path: "../fonts/lora-latin.woff2", weight: "400 700", style: "normal" },
+    { path: "../fonts/lora-latin-italic.woff2", weight: "400 700", style: "italic" },
+  ],
   variable: "--font-lora",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
 /* Police du texte de la nav et du pied de page du nouveau site */
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const manrope = localFont({
+  src: "../fonts/manrope-latin.woff2",
+  weight: "400 700",
   variable: "--font-manrope",
   display: "swap",
 });
