@@ -245,47 +245,7 @@
 .sk-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sk-more span { transition: transform .2s var(--ease); }
 .sk-more:hover span { transform: translate(2px, -2px); }
-/* ---------- Tarifs ---------- */
-.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
-.plan {
-  position: relative;
-  display: flex; flex-direction: column;
-  padding: 30px 28px;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--card);
-}
-.plan-kind { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.plan h3 { margin-top: 10px; font-size: 26px; font-weight: 800; }
-.plan-desc { margin-top: 8px; font-size: 13.5px; color: var(--muted); min-height: 42px; }
-.plan-quota { margin-top: 22px; padding: 14px 16px; border-radius: 14px; background: var(--soft); }
-.plan-quota b { display: block; font-family: var(--font-display); font-size: 18px; font-weight: 800; }
-.plan-quota i { display: block; font-style: normal; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
-.plan ul { list-style: none; margin-top: 22px; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; }
-.plan li { display: flex; align-items: flex-start; gap: 9px; }
-.plan li .ico { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--accent); }
-.plan li.off { color: var(--faint); }
-.plan li.off .ico { color: var(--faint); }
-.plan-cta { margin-top: auto; padding-top: 28px; }
-.plan-cta .btn { width: 100%; justify-content: center; }
-/* Le plan mis en avant : carte verte, son étiquette dans l'encoche haut-droite */
-.plan-hi { background: var(--accent); color: #fff; border: 0; padding: 31px 29px; }   /* ni bordure ni ombre : l'encoche doit toucher le blanc de la page, sans fil ni halo */
-.plan-hi .plan-kind, .plan-hi .plan-desc, .plan-hi .plan-quota i { color: rgba(255,255,255,.72); }
-.plan-hi .plan-quota { background: rgba(255,255,255,.12); }
-.plan-hi li .ico { color: #fff; }
-.plan-hi .btn-mint { background: #fff; color: var(--accent); }
-.plan-hi .btn-mint:hover { background: var(--accent-soft); }
-.plan-hi .dock { --dr: 22px; }
-.plan-tag {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--ink); color: #fff;
-  font-size: 12px; font-weight: 700;
-  white-space: nowrap;
-}
-.plans-note { margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--muted); }
-
+/* ---------- Tarifs (les offres : plans.css) ---------- */
 /* Options : une grille tarifaire dans une bande teal pâle, l'intitulé en encoche
    (même famille que la bande « En chiffres » de l'accueil). Une ligne par option,
    le prix à droite, en gros. */
@@ -861,12 +821,8 @@ main > .cta:last-child { margin-bottom: var(--inset); }
   .pillars li:nth-child(odd) { border-left: 0; padding-left: 0; }
   .pillars li:nth-child(-n + 2) { padding-bottom: 28px; border-bottom: 1px solid rgba(6,108,108,.16); }
   .post-grid, .vids { grid-template-columns: 1fr 1fr; }
-  .plan { padding: 26px 22px; }
-  .plan-hi { padding: 27px 23px; }
 }
 @media (max-width: 900px) {
-  .plans { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; }
-  .plan-hi { order: -1; }
   .webs { grid-template-columns: 1fr; }
   .ent { grid-template-columns: 1fr; gap: 36px; }
   .ent-head { position: static; }

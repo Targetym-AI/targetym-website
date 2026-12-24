@@ -2,6 +2,7 @@ import { Manrope, Nunito } from 'next/font/google';
 
 import '@/styles/site/styles.css';
 import '@/styles/site/pages.css';
+import '@/styles/site/plans.css';
 import '@/styles/site/runtime.css';
 import '@/styles/site/extras.css';
 import '@/styles/site/assistant.css';

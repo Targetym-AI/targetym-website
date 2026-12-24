@@ -3,12 +3,14 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import Cta from '@/components/site/Cta';
+import Plans from '@/components/site/Plans';
 import BlogRail from '@/components/site/home/BlogRail';
 import HomeEffects from '@/components/site/home/HomeEffects';
 import ModuleDialog from '@/components/site/home/ModuleDialog';
 import { fetchPosts } from '@/lib/site/blog';
 import { AppleLogo, PlayLogo } from '@/components/site/icons';
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/lib/site/links';
+import { planPrice } from '@/lib/site/plans';
 
 export const metadata: Metadata = {
   title: "Targetym AI — Meilleur Logiciel RH (SIRH) en Afrique augmenté par l'IA",
@@ -381,6 +383,13 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="section sec-anim" id="tarifs" aria-labelledby="tarifs-title">
+        <Plans>
+          <h2 className="head-duo" id="tarifs-title">Commencez à 0&nbsp;FCFA,<span>montez marche par marche</span></h2>
+          <p>Chaque offre reprend la précédente et y ajoute des modules. <Link href="/pricing">Voir la page Tarifs</Link></p>
+        </Plans>
+      </section>
+
       <section className="section sec-anim" aria-labelledby="faq-title">
         <p className="eyebrow">Avant de vous lancer</p>
         <h2 className="head-duo" id="faq-title">Les questions qu&apos;on nous pose<span>avant de signer</span></h2>
@@ -399,7 +408,7 @@ export default async function HomePage() {
           </details>
           <details>
             <summary>«&nbsp;Ça coûte combien&nbsp;?&nbsp;»</summary>
-            <p>Trois plans, en FCFA et hors taxes, dimensionnés à votre effectif&nbsp;: 25, 50 ou 100 collaborateurs inclus, puis 12&nbsp;500&nbsp;FCFA par collaborateur supplémentaire et par mois (5&nbsp;000&nbsp;FCFA sur le plan Entreprise). Les 15 jours d&apos;essai donnent accès à tout, sans carte bancaire. <Link href="/pricing">Voir les tarifs en détail</Link></p>
+            <p>Quatre offres, en FCFA et hors taxes&nbsp;: Gratuit jusqu&apos;à 10 employés, Essentiel à {planPrice('essentiel')} par mois, Pro à {planPrice('pro')} et Entreprise à {planPrice('entreprise')}. Les 15 jours d&apos;essai donnent accès à tout, sans carte bancaire. <Link href="/pricing">Voir les tarifs en détail</Link></p>
           </details>
         </div>
       </section>
