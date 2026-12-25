@@ -6,7 +6,7 @@ import { CheckIco, LineIco, type LineIcoName } from '@/components/site/icons';
 import { publicPageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = publicPageMetadata({
-  title: 'À Propos — Targetym AI, le Logiciel RH n°1 en Afrique',
+  title: "À Propos — Targetym AI, le logiciel RH pour l'Afrique",
   description: "Découvrez Targetym AI, la suite SIRH intelligente conçue pour les entreprises du Sénégal, de la Côte d'Ivoire, du Bénin, du Cameroun et du Mali. Notre mission, notre vision et notre équipe.",
   keywords: [
     'Targetym AI',

@@ -1,0 +1,82 @@
+/* Assistant de chat du site (components/site/assistant/AssistantChat.tsx). Classes préfixées tgt-assistant-. */
+.tgt-assistant{--tgt-a:#0C7A70;font-family:var(--font-nunito),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937}
+.tgt-assistant *{box-sizing:border-box}
+.tgt-assistant-bouton{position:fixed;right:20px;bottom:20px;width:58px;height:58px;border-radius:50%;border:0;background:var(--tgt-a);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;z-index:9990;transition:transform .15s}
+.tgt-assistant-bouton:hover{transform:scale(1.06)}
+.tgt-assistant-bouton:focus-visible,.tgt-assistant-envoyer:focus-visible,.tgt-assistant-valider:focus-visible,.tgt-assistant-lien:focus-visible{outline:3px solid #111;outline-offset:2px}
+.tgt-assistant-panneau{position:fixed;right:20px;bottom:90px;width:380px;max-width:calc(100vw - 40px);height:600px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;z-index:9991}
+.tgt-assistant-tete{background:var(--tgt-a);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
+.tgt-assistant-tete div{flex:1;min-width:0}.tgt-assistant-tete strong{display:block;font-size:16px}.tgt-assistant-tete span{font-size:12.5px;opacity:.9}
+.tgt-assistant-fermer{background:transparent;border:0;color:#fff;cursor:pointer;padding:6px;border-radius:8px;line-height:0}
+.tgt-assistant-fermer:focus-visible{outline:2px solid #fff}
+.tgt-assistant-fil{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#f7f7f8}
+.tgt-assistant-msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.tgt-assistant-msg.assistant{background:#fff;border:1px solid #e5e7eb;align-self:flex-start;border-bottom-left-radius:4px}
+.tgt-assistant-msg.user{background:var(--tgt-a);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.tgt-assistant-msg a{color:inherit;text-decoration:underline}
+.tgt-assistant-msg.info{align-self:center;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:13px;text-align:center}
+.tgt-assistant-msg.erreur{align-self:center;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-size:13px}
+.tgt-assistant-ecrit{align-self:flex-start;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px 14px;display:flex;gap:4px}
+.tgt-assistant-ecrit i{width:7px;height:7px;border-radius:50%;background:#9ca3af;animation:tgt-assistant-p 1.2s infinite}
+.tgt-assistant-ecrit i:nth-child(2){animation-delay:.2s}.tgt-assistant-ecrit i:nth-child(3){animation-delay:.4s}
+@keyframes tgt-assistant-p{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.tgt-assistant-carte{align-self:stretch;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px}
+.tgt-assistant-carte fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;min-width:0}
+.tgt-assistant-carte.envoyee{opacity:.7}
+.tgt-assistant-carte-titre{margin:0 0 9px;font-size:14.5px;font-weight:700}
+.tgt-assistant-carte label{font-size:12.5px;color:#374151;display:flex;flex-direction:column;gap:4px}
+.tgt-assistant-carte input:not([type=checkbox]){border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:14px;color:#111827;width:100%;font-family:inherit}
+.tgt-assistant-carte input:focus{outline:2px solid var(--tgt-a);border-color:transparent}
+.tgt-assistant-ligne{display:flex;gap:8px}.tgt-assistant-ligne label{flex:1;min-width:0}
+.tgt-assistant-aide{font-size:11.5px;color:#6b7280;margin:-4px 0 0}
+.tgt-assistant-accord{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-size:12px!important;color:#4b5563!important}
+.tgt-assistant-accord input{margin-top:2px}
+.tgt-assistant-accord a{color:var(--tgt-a)}
+.tgt-assistant-probleme{margin:0;font-size:12.5px;color:#991b1b}
+.tgt-assistant-piege{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.tgt-assistant-valider{border:0;border-radius:10px;background:var(--tgt-a);color:#fff;padding:10px;font-size:14.5px;cursor:pointer;font-family:inherit}
+.tgt-assistant-valider:disabled,.tgt-assistant-carte fieldset:disabled .tgt-assistant-valider{opacity:.55;cursor:default}
+.tgt-assistant-saisie{display:flex;gap:8px;padding:12px;border-top:1px solid #e5e7eb;background:#fff}
+.tgt-assistant-saisie textarea{flex:1;resize:none;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.4;max-height:120px;color:#111827;font-family:inherit}
+.tgt-assistant-saisie textarea:focus{outline:2px solid var(--tgt-a);border-color:transparent}
+.tgt-assistant-envoyer{border:0;border-radius:10px;background:var(--tgt-a);color:#fff;padding:0 14px;cursor:pointer;line-height:0}
+.tgt-assistant-envoyer:disabled{opacity:.5;cursor:default}
+.tgt-assistant-pied{font-size:11.5px;color:#6b7280;padding:0 14px 10px;background:#fff;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.tgt-assistant-lien{border:0;background:transparent;color:var(--tgt-a);font-weight:700;font-size:12px;padding:0;cursor:pointer;text-decoration:underline;font-family:inherit}
+.tgt-assistant-masque{position:absolute;left:-9999px}
+.tgt-assistant-rappel{position:absolute;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;padding:12px;z-index:2}
+.tgt-assistant-rappel-boite{background:#f7f7f8;border-radius:14px;padding:14px;width:100%;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.tgt-assistant-rappel-haut{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tgt-assistant-rappel-titre{margin:0;font-size:16px;font-weight:700;color:#111827}
+.tgt-assistant-rappel-fermer{border:0;background:transparent;color:#4b5563;cursor:pointer;padding:6px;border-radius:8px;line-height:0}
+.tgt-assistant-rappel-fermer:focus-visible{outline:3px solid #111;outline-offset:2px}
+.tgt-assistant-rappel-texte{margin:0;font-size:13.5px;line-height:1.45;color:#374151}
+.tgt-assistant-non{border:0;background:transparent;color:#4b5563;font-size:13px;padding:6px;cursor:pointer;text-decoration:underline;font-family:inherit}
+.tgt-assistant-non:focus-visible{outline:3px solid #111;outline-offset:2px}
+@media (max-width:480px){.tgt-assistant-panneau{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.tgt-assistant-bouton.ouvert{display:none}}
+@media (prefers-reduced-motion:reduce){.tgt-assistant-ecrit i{animation:none}.tgt-assistant-bouton{transition:none}}
+/* Bulle reliée à Chatwoot (components/site/assistant/AssistantSupport.tsx) : bouton large, questions visibles, équipe. */
+.tgt-assistant-bouton.large{width:auto;height:60px;border-radius:30px;padding:0 24px 0 20px;gap:10px;font-family:inherit;font-size:16px;font-weight:600;line-height:1;white-space:nowrap}
+.tgt-assistant-bouton.large:hover{transform:translateY(-2px)}
+.tgt-assistant-bouton.large.ouvert{width:60px;padding:0}.tgt-assistant-bouton.large.ouvert span{display:none}
+.tgt-assistant-bouton b{position:absolute;top:-6px;right:-4px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#b91c1c;color:#fff;font-size:13px;line-height:24px;text-align:center}
+.tgt-assistant-panneau.grand{width:440px;height:680px;bottom:94px}
+.tgt-assistant-invite{position:fixed;right:20px;bottom:92px;width:290px;display:flex;flex-direction:column;gap:8px;z-index:9990}
+.tgt-assistant-invite-titre{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.tgt-assistant-invite-titre span{flex:1}
+.tgt-assistant-invite-titre button{border:0;background:transparent;color:#4b5563;cursor:pointer;padding:4px;margin:-2px -6px 0 0;border-radius:8px;line-height:0}
+.tgt-assistant-questions{display:flex;flex-direction:column;gap:8px;align-self:stretch}
+.tgt-assistant-questions button{border:1px solid #b7d8d3;background:#fff;color:#0b5f55;border-radius:20px;padding:10px 15px;font-family:inherit;font-size:14.5px;font-weight:500;line-height:1.35;text-align:left;cursor:pointer}
+.tgt-assistant-invite .tgt-assistant-questions button{box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.tgt-assistant-questions button:hover{background:#eef8f6;border-color:var(--tgt-a)}
+.tgt-assistant-questions button:focus-visible,.tgt-assistant-invite-titre button:focus-visible{outline:3px solid #111;outline-offset:2px}
+.tgt-assistant-msg.humain{align-self:flex-start;background:#eef8f6;border:1px solid #b7d8d3;border-bottom-left-radius:4px}
+.tgt-assistant-auteur{display:block;font-size:12px;font-weight:600;color:#0b5f55;margin-bottom:3px}
+.tgt-assistant-saisie textarea:disabled{background:#f3f4f6;cursor:not-allowed}
+/* Petit écran ou fenêtre basse : les questions couvriraient la page, elles attendent l'ouverture de la bulle. */
+@media (max-width:760px),(max-height:620px){.tgt-assistant-invite{display:none}}
+@media (max-width:480px){.tgt-assistant-bouton.large{height:54px;font-size:15px;padding:0 20px 0 16px}.tgt-assistant-panneau.grand{width:100vw;height:100%;bottom:0}.tgt-assistant-bouton.large.ouvert{display:none}}
+@media (max-width:480px){.tgt-assistant-panneau{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.tgt-assistant-bouton.ouvert{display:none}}
+@media (prefers-reduced-motion:reduce){.tgt-assistant-ecrit i{animation:none}.tgt-assistant-bouton{transition:none}}
+/* Petit écran : le bandeau de mesure d'audience passe au-dessus du bouton, qui sinon recouvrirait « Refuser » et « Accepter ». */
+@media (max-width:760px){body:has(.tgt-assistant-bouton) .consent{bottom:88px}}
