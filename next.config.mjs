@@ -19,14 +19,6 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: '*.s3.amazonaws.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.s3.*.amazonaws.com',
-      },
-      {
-        protocol: 'https',
         hostname: 'api.targetym.ai',
       },
     ],

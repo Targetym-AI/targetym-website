@@ -5,7 +5,7 @@ import { publicPageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = publicPageMetadata({
   title: 'Contact Targetym AI – SIRH & Logiciel RH en Afrique',
-  description: "Contactez Targetym AI pour découvrir le meilleur logiciel RH en Afrique. Démos, devis et accompagnement pour vos RH au Sénégal, en Côte d'Ivoire, au Bénin, au Cameroun et au Mali.",
+  description: "Contactez Targetym AI pour découvrir son logiciel RH conçu pour l'Afrique. Démos, devis et accompagnement pour vos RH au Sénégal, en Côte d'Ivoire, au Bénin, au Cameroun et au Mali.",
   keywords: [
     'contact SIRH Afrique',
     'logiciel RH Afrique',
