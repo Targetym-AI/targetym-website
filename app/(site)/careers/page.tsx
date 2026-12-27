@@ -6,7 +6,7 @@ import { publicPageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = publicPageMetadata({
   title: 'Carrières — Targetym AI',
-  description: "Rejoignez l'équipe Targetym AI, le SIRH n°1 en Afrique (Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali). Construisons ensemble l'avenir des RH africaines.",
+  description: "Rejoignez l'équipe Targetym AI, le SIRH augmenté par l'IA pour l'Afrique (Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali). Construisons ensemble l'avenir des RH africaines.",
   keywords: [
     'emploi Targetym AI',
     'carrières SIRH Afrique',

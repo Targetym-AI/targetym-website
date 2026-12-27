@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Lock, Loader2, Eye, EyeOff, CheckCircle, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { getAuthErrorMessage } from '@/lib/error-messages';
+import { passwordMeetsRule, PASSWORD_RULE_FR } from '@/lib/password-rule';
 
 // TLS force partout, SAUF pour un hote local - meme regle que
 // targetym-dashboard/lib/apiUrl.ts (resolveApiUrl).
@@ -47,8 +48,8 @@ function ResetPasswordForm() {
     e.preventDefault();
     setError('');
 
-    if (password.length < 8) {
-      setError('Le mot de passe doit contenir au moins 8 caractères');
+    if (!passwordMeetsRule(password)) {
+      setError(PASSWORD_RULE_FR);
       return;
     }
 
@@ -114,7 +115,7 @@ function ResetPasswordForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
-            Nouveau mot de passe <span className="text-gray-400">(min. 8 caractères)</span>
+            Nouveau mot de passe <span className="text-gray-400">(min. 12 caractères)</span>
           </label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -124,7 +125,7 @@ function ResetPasswordForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              minLength={8}
+              minLength={12}
               className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
               required
             />
@@ -136,6 +137,7 @@ function ResetPasswordForm() {
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
+          <p className="text-xs text-gray-400 mt-1.5">{PASSWORD_RULE_FR}</p>
         </div>
 
         <div>

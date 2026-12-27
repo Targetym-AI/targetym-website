@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { Lock, Mail, Eye, EyeOff, Loader2, Building2, Phone, CheckCircle, Clock, Users, ArrowLeft, ArrowRight, Sparkles, BarChart3, Download, Bot, ShieldCheck, CalendarCheck, ClipboardCheck, UserPlus, Handshake, Star, GraduationCap, Target, ScanLine, CalendarDays, Banknote, Scale, Copy, KeyRound } from 'lucide-react';
 import { getAuthErrorMessage } from '@/lib/error-messages';
+import { PASSWORD_RULE_FR } from '@/lib/password-rule';
 
 // URL de ton API Railway
 // TLS forcé partout, SAUF pour un hôte local — même règle que
@@ -69,6 +70,29 @@ const BLOCKED_EMAIL_DOMAINS = [
   'yandex.com', 'yandex.ru',
   'mail.ru',
   'orange.fr', 'wanadoo.fr', 'free.fr', 'sfr.fr', 'laposte.net',
+];
+
+// Affiché à l'agent que le dashboard renvoie ici après la coupure de la connexion par numéro.
+const PHONE_LOGIN_CLOSED_MESSAGE =
+  "La connexion par numéro n'est plus ouverte pour votre compte. Reconnectez-vous avec votre e-mail.";
+
+const PHONE_LOGIN_UNAVAILABLE_MESSAGE =
+  "La connexion par numéro n'est pas disponible pour le moment.";
+
+// Indicatifs proposés pour la connexion par numéro ; le premier est choisi par défaut.
+const PHONE_COUNTRY_CODES = [
+  { code: '+221', label: 'Sénégal (+221)' },
+  { code: '+225', label: "Côte d'Ivoire (+225)" },
+  { code: '+223', label: 'Mali (+223)' },
+  { code: '+226', label: 'Burkina Faso (+226)' },
+  { code: '+224', label: 'Guinée (+224)' },
+  { code: '+229', label: 'Bénin (+229)' },
+  { code: '+228', label: 'Togo (+228)' },
+  { code: '+227', label: 'Niger (+227)' },
+  { code: '+222', label: 'Mauritanie (+222)' },
+  { code: '+237', label: 'Cameroun (+237)' },
+  { code: '+241', label: 'Gabon (+241)' },
+  { code: '+33', label: 'France (+33)' },
 ];
 
 function isPersonalEmail(email: string): boolean {
@@ -274,9 +298,31 @@ function LoginForm() {
   const requestedDashboardPath = searchParams.get('next');
 
   const [activeTab, setActiveTab] = useState(defaultTab);
+  // Agents de terrain sans e-mail : numéro de la fiche + mot de passe à 4 chiffres.
+  const [chosenLoginMethod, setLoginMethod] = useState<'email' | 'phone'>(
+    searchParams.get('method') === 'phone' ? 'phone' : 'email'
+  );
+  // Tant que l'API ne dit pas qu'un fournisseur de SMS est branché, la page ne propose pas le numéro.
+  const [phoneLoginAvailable, setPhoneLoginAvailable] = useState(false);
+  const [phoneLoginUnavailable, setPhoneLoginUnavailable] = useState(false);
+  const loginMethod = phoneLoginAvailable ? chosenLoginMethod : 'email';
+  const [phoneCountry, setPhoneCountry] = useState(PHONE_COUNTRY_CODES[0].code);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [phoneCodeSent, setPhoneCodeSent] = useState(false);
+  const [phoneCode, setPhoneCode] = useState('');
+  const [phoneInfo, setPhoneInfo] = useState('');
+  // Le SMS ne sert qu'à la première connexion et à l'oubli : il fait choisir le
+  // mot de passe à 4 chiffres, demandé ensuite à chaque connexion.
+  const [phoneStep, setPhoneStep] = useState<'password' | 'sms' | 'choose'>('password');
+  const [phonePin, setPhonePin] = useState('');
+  const [phoneSetupToken, setPhoneSetupToken] = useState('');
+  const [newPhonePin, setNewPhonePin] = useState('');
+  const [newPhonePinConfirm, setNewPhonePinConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    searchParams.get('reason') === 'phone_login_closed' ? PHONE_LOGIN_CLOSED_MESSAGE : ''
+  );
   const [emailError, setEmailError] = useState('');
   const [formData, setFormData] = useState({
     email: '',
@@ -302,6 +348,12 @@ function LoginForm() {
   const [recoveryCodesSaved, setRecoveryCodesSaved] = useState(false);
   const [completedUserRole, setCompletedUserRole] = useState<string | undefined>();
   const [copied2FAValue, setCopied2FAValue] = useState<'secret' | 'codes' | null>(null);
+  const [emailCodeAvailable, setEmailCodeAvailable] = useState(false);
+  // Pendant l'essai, le code arrive par e-mail à la place de l'application.
+  const [emailOnly, setEmailOnly] = useState(false);
+  const emailCodeSentFor = useRef('');
+  const [emailHint, setEmailHint] = useState('');
+  const [sendingEmailCode, setSendingEmailCode] = useState(false);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Setup 2FA (fetch QR code)
@@ -335,6 +387,19 @@ function LoginForm() {
       setError('Copie impossible. Sélectionnez le texte manuellement.');
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/api/auth/phone/availability`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) setPhoneLoginAvailable(data?.available === true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Auto-setup when entering 2FA step with needs_setup
   useEffect(() => {
@@ -390,7 +455,8 @@ function LoginForm() {
     let responseStatus: number | undefined;
 
     try {
-      const res = await fetch(`${API_URL}/api/auth/2fa/verify`, {
+      const verifyPath = emailHint || emailOnly ? '/api/auth/2fa/email/verify' : '/api/auth/2fa/verify';
+      const res = await fetch(`${API_URL}${verifyPath}`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -424,6 +490,36 @@ function LoginForm() {
       setVerifying2FA(false);
     }
   };
+
+  const sendEmailCode = useCallback(async () => {
+    setSendingEmailCode(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_URL}/api/auth/2fa/email/send`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${tempToken}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Envoi de l'e-mail impossible");
+      }
+      setEmailHint(data.email_hint);
+      setOtpCode(['', '', '', '', '', '']);
+      otpRefs.current[0]?.focus();
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setSendingEmailCode(false);
+    }
+  }, [tempToken]);
+
+  // Un seul envoi par connexion : chaque envoi compte dans la limite de 3 par quart d'heure.
+  useEffect(() => {
+    if (twoFactorStep && emailOnly && tempToken && emailCodeSentFor.current !== tempToken) {
+      emailCodeSentFor.current = tempToken;
+      void sendEmailCode();
+    }
+  }, [twoFactorStep, emailOnly, tempToken, sendEmailCode]);
 
   const recover2FA = async () => {
     if (recoveryCode.replace(/[^A-Za-z2-7]/g, '').length !== 12) {
@@ -461,8 +557,157 @@ function LoginForm() {
     }
   };
 
+  const fullPhoneNumber = () => {
+    const typed = phoneNumber.trim();
+    return typed.startsWith('+') ? typed : `${phoneCountry} ${typed}`;
+  };
+
+  const resetPhoneCode = () => {
+    setPhoneCodeSent(false);
+    setPhoneCode('');
+    setPhoneInfo('');
+    setError('');
+  };
+
+  const showPhoneStep = (step: 'password' | 'sms' | 'choose') => {
+    resetPhoneCode();
+    setPhonePin('');
+    setNewPhonePin('');
+    setNewPhonePinConfirm('');
+    if (step !== 'choose') setPhoneSetupToken('');
+    setPhoneStep(step);
+  };
+
+  // L'API répond par un texte, ou par { code, message } pour un blocage.
+  const phoneErrorMessage = (detail: unknown, fallback: string) => {
+    if (typeof detail === 'string') return detail;
+    const message = (detail as { message?: unknown } | null)?.message;
+    return typeof message === 'string' ? message : fallback;
+  };
+
+  const loginWithPhonePin = async () => {
+    let responseStatus: number | undefined;
+    setIsLoading(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_URL}/api/auth/phone/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhoneNumber(), pin: phonePin }),
+      });
+      responseStatus = response.status;
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(phoneErrorMessage(data.detail, 'Numéro ou mot de passe incorrect'));
+      }
+      // Le refresh token reste dans le cookie HTTP-only de l'API, comme pour l'e-mail.
+      window.location.href = getDashboardDestination(data.user?.role, requestedDashboardPath);
+    } catch (err) {
+      setError(getAuthErrorMessage(err, responseStatus));
+      setPhonePin('');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const choosePhonePin = async () => {
+    if (newPhonePin !== newPhonePinConfirm) {
+      setError('Les deux mots de passe ne sont pas identiques.');
+      return;
+    }
+    let responseStatus: number | undefined;
+    setIsLoading(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_URL}/api/auth/phone/set-pin`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ setup_token: phoneSetupToken, pin: newPhonePin }),
+      });
+      responseStatus = response.status;
+      const data = await response.json();
+      if (!response.ok) {
+        const message = phoneErrorMessage(data.detail, 'Mot de passe refusé');
+        // 401 : l'étape a expiré, il faut un nouveau code.
+        if (response.status === 401) showPhoneStep('sms');
+        throw new Error(message);
+      }
+      window.location.href = getDashboardDestination(data.user?.role, requestedDashboardPath);
+    } catch (err) {
+      setError(getAuthErrorMessage(err, responseStatus));
+      setNewPhonePin('');
+      setNewPhonePinConfirm('');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const sendPhoneCode = async () => {
+    let responseStatus: number | undefined;
+    setIsLoading(true);
+    setError('');
+    setPhoneLoginUnavailable(false);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/phone/send-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhoneNumber() }),
+      });
+      responseStatus = response.status;
+      const data = await response.json();
+      if (!response.ok) {
+        // 503 : le fournisseur de SMS a été débranché depuis l'ouverture de la page.
+        if (response.status === 503) {
+          setPhoneLoginUnavailable(true);
+          return;
+        }
+        throw new Error(typeof data.detail === 'string' ? data.detail : "Envoi du code impossible");
+      }
+      setPhoneCodeSent(true);
+      setPhoneCode('');
+      setPhoneInfo(data.message || 'Si ce numéro est enregistré, un code vient de lui être envoyé par SMS.');
+    } catch (err) {
+      setError(getAuthErrorMessage(err, responseStatus));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const verifyPhoneCode = async () => {
+    let responseStatus: number | undefined;
+    setIsLoading(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_URL}/api/auth/phone/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhoneNumber(), code: phoneCode.trim() }),
+      });
+      responseStatus = response.status;
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Code invalide ou expiré');
+      }
+      showPhoneStep('choose');
+      setPhoneSetupToken(data.setup_token);
+    } catch (err) {
+      setError(getAuthErrorMessage(err, responseStatus));
+      setPhoneCode('');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeTab === 'login' && loginMethod === 'phone') {
+      if (phoneStep === 'password') await loginWithPhonePin();
+      else if (phoneStep === 'choose') await choosePhonePin();
+      else await (phoneCodeSent ? verifyPhoneCode() : sendPhoneCode());
+      return;
+    }
     setIsLoading(true);
     setError('');
     setEmailError('');
@@ -475,7 +720,6 @@ function LoginForm() {
     }
 
     let responseStatus: number | undefined;
-    let registerDetail: string | undefined;
 
     try {
       if (activeTab === 'login') {
@@ -509,6 +753,9 @@ function LoginForm() {
         if (data.requires_2fa) {
           setTempToken(data.temp_token);
           setNeedsSetup(data.needs_setup);
+          setEmailCodeAvailable(data.email_code_available === true);
+          setEmailOnly(data.mfa_method === 'email');
+          setEmailHint('');
           setTwoFactorStep(true);
           return;
         }
@@ -536,7 +783,6 @@ function LoginForm() {
 
         responseStatus = response.status;
         const data = await response.json();
-        registerDetail = typeof data.detail === 'string' ? data.detail : undefined;
 
         if (!response.ok) {
           throw new Error(data.detail || "Erreur lors de l'inscription");
@@ -555,8 +801,6 @@ function LoginForm() {
       if (activeTab === 'register') {
         if (responseStatus === 429) {
           setError('Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.');
-        } else if (registerDetail?.includes('existe déjà')) {
-          setError('Un compte existe déjà avec cet email. Essayez de vous connecter ou de réinitialiser votre mot de passe.');
         } else {
           setError(getAuthErrorMessage(err, responseStatus));
         }
@@ -621,7 +865,11 @@ function LoginForm() {
                         ? 'Utilisez un des codes enregistrés lors de l’activation.'
                         : needsSetup
                           ? "Configurez votre application d'authentification"
-                          : "Entrez le code de votre application d'authentification"}
+                          : emailHint
+                            ? `Entrez le code envoyé à ${emailHint}. Il est valable 5 minutes.`
+                            : emailOnly
+                              ? 'Envoi du code à votre adresse e-mail...'
+                              : "Entrez le code de votre application d'authentification"}
                   </p>
                 </div>
 
@@ -788,11 +1036,40 @@ function LoginForm() {
                       )}
                     </button>
 
-                    {!needsSetup && (
+                    {!needsSetup && !recoveryMode && emailCodeAvailable && (
+                      <div className="mt-4 flex flex-col items-center gap-1 text-sm">
+                        <button
+                          type="button"
+                          onClick={sendEmailCode}
+                          disabled={sendingEmailCode}
+                          className="font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50"
+                        >
+                          {sendingEmailCode
+                            ? 'Envoi...'
+                            : emailHint ? 'Renvoyer le code' : 'Recevoir le code par e-mail'}
+                        </button>
+                        {emailHint && !emailOnly && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmailHint('');
+                              setError('');
+                              setOtpCode(['', '', '', '', '', '']);
+                            }}
+                            className="text-slate-500 hover:text-slate-700"
+                          >
+                            Utiliser mon application
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {!needsSetup && !emailOnly && (
                       <button
                         type="button"
                         onClick={() => {
                           setRecoveryMode(!recoveryMode);
+                          setEmailHint('');
                           setError('');
                         }}
                         className="mt-4 flex w-full items-center justify-center gap-2 py-2 text-sm font-medium text-primary-600 hover:text-primary-700"
@@ -811,6 +1088,9 @@ function LoginForm() {
                         setOtpCode(['', '', '', '', '', '']);
                         setRecoveryMode(false);
                         setRecoveryCode('');
+                        setEmailCodeAvailable(false);
+                        setEmailOnly(false);
+                        setEmailHint('');
                         setError('');
                       }}
                       className="w-full mt-2 py-2 text-sm text-slate-500 hover:text-slate-700 flex items-center justify-center gap-1 transition-colors"
@@ -986,6 +1266,196 @@ function LoginForm() {
                     </>
                   )}
 
+                  {activeTab === 'login' && loginMethod === 'phone' ? (
+                    <>
+                      <div>
+                        <label htmlFor="loginPhone" className="block text-sm font-semibold text-slate-900 mb-1.5">
+                          Numéro de téléphone
+                        </label>
+                        <div className="flex gap-2">
+                          <select
+                            aria-label="Indicatif du pays"
+                            value={phoneCountry}
+                            onChange={(e) => { setPhoneCountry(e.target.value); resetPhoneCode(); }}
+                            className="w-32 sm:w-40 px-2 sm:px-3 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all text-sm sm:text-base"
+                          >
+                            {PHONE_COUNTRY_CODES.map((country) => (
+                              <option key={country.code} value={country.code}>{country.label}</option>
+                            ))}
+                          </select>
+                          <div className="relative flex-1">
+                            <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+                            <input
+                              type="tel"
+                              id="loginPhone"
+                              inputMode="tel"
+                              autoComplete="tel-national"
+                              value={phoneNumber}
+                              onChange={(e) => { setPhoneNumber(e.target.value); if (phoneCodeSent) resetPhoneCode(); }}
+                              readOnly={phoneStep === 'choose'}
+                              placeholder="77 123 45 67"
+                              className="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all text-sm sm:text-base"
+                              required
+                            />
+                          </div>
+                        </div>
+                        {phoneLoginUnavailable ? (
+                          <p className="mt-2 text-sm text-slate-600">
+                            {PHONE_LOGIN_UNAVAILABLE_MESSAGE}{' '}
+                            <button
+                              type="button"
+                              onClick={() => { setLoginMethod('email'); showPhoneStep('password'); setPhoneLoginUnavailable(false); }}
+                              className="font-medium text-primary-600 hover:text-primary-700 transition-colors"
+                            >
+                              Se connecter avec mon e-mail
+                            </button>
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs text-slate-500">
+                            Le numéro enregistré par votre RH sur votre fiche.
+                          </p>
+                        )}
+                      </div>
+
+                      {phoneStep === 'password' && (
+                        <div>
+                          <label htmlFor="loginPhonePin" className="block text-sm font-semibold text-slate-900 mb-1.5">
+                            Mot de passe à 4 chiffres
+                          </label>
+                          <input
+                            type="password"
+                            id="loginPhonePin"
+                            inputMode="numeric"
+                            autoComplete="current-password"
+                            maxLength={4}
+                            value={phonePin}
+                            onChange={(e) => setPhonePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            className="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-center font-mono text-lg tracking-widest text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all"
+                            required
+                          />
+                          <div className="mt-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() => showPhoneStep('sms')}
+                              className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors"
+                            >
+                              Première connexion ou mot de passe oublié ?
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {phoneStep === 'sms' && !phoneCodeSent && (
+                        <p className="text-sm text-slate-600">
+                          Vous allez recevoir un code par SMS, puis choisir votre mot de passe à 4 chiffres.
+                        </p>
+                      )}
+
+                      {phoneStep === 'choose' && (
+                        <>
+                          <div>
+                            <label htmlFor="newPhonePin" className="block text-sm font-semibold text-slate-900 mb-1.5">
+                              Choisissez votre mot de passe à 4 chiffres
+                            </label>
+                            <input
+                              type="password"
+                              id="newPhonePin"
+                              inputMode="numeric"
+                              autoComplete="new-password"
+                              maxLength={4}
+                              value={newPhonePin}
+                              onChange={(e) => setNewPhonePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                              className="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-center font-mono text-lg tracking-widest text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all"
+                              autoFocus
+                              required
+                            />
+                            <p className="mt-1 text-xs text-slate-500">
+                              Il vous sera demandé à chaque connexion, avec votre numéro.
+                            </p>
+                          </div>
+                          <div>
+                            <label htmlFor="newPhonePinConfirm" className="block text-sm font-semibold text-slate-900 mb-1.5">
+                              Retapez-le
+                            </label>
+                            <input
+                              type="password"
+                              id="newPhonePinConfirm"
+                              inputMode="numeric"
+                              autoComplete="new-password"
+                              maxLength={4}
+                              value={newPhonePinConfirm}
+                              onChange={(e) => setNewPhonePinConfirm(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                              className="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-center font-mono text-lg tracking-widest text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all"
+                              required
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      {phoneStep === 'sms' && phoneCodeSent && (
+                        <div>
+                          {phoneInfo && (
+                            <p className="mb-3 text-sm text-slate-600">{phoneInfo}</p>
+                          )}
+                          <label htmlFor="loginPhoneCode" className="block text-sm font-semibold text-slate-900 mb-1.5">
+                            Code reçu par SMS
+                          </label>
+                          <input
+                            type="text"
+                            id="loginPhoneCode"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            value={phoneCode}
+                            onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="123456"
+                            className="w-full px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-center font-mono text-lg tracking-widest text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all"
+                            autoFocus
+                            required
+                          />
+                          <div className="mt-2 flex items-center justify-between text-sm">
+                            <button
+                              type="button"
+                              onClick={sendPhoneCode}
+                              disabled={isLoading}
+                              className="font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50"
+                            >
+                              Renvoyer le code
+                            </button>
+                            <button
+                              type="button"
+                              onClick={resetPhoneCode}
+                              className="text-slate-500 hover:text-slate-700"
+                            >
+                              Changer de numéro
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {!phoneLoginUnavailable && (
+                        <div className="pt-1 flex items-center justify-between gap-3">
+                          {phoneStep === 'password' ? <span /> : (
+                            <button
+                              type="button"
+                              onClick={() => showPhoneStep('password')}
+                              className="text-sm text-slate-500 hover:text-slate-700"
+                            >
+                              J&apos;ai déjà un mot de passe
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => { setLoginMethod('email'); showPhoneStep('password'); }}
+                            className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors"
+                          >
+                            Se connecter avec mon e-mail
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                  <>
                   {/* Email */}
                   <div>
                     <label htmlFor="email" className="block text-sm font-semibold text-slate-900 mb-1.5">
@@ -1031,7 +1501,7 @@ function LoginForm() {
                     <label htmlFor="password" className="block text-sm font-semibold text-slate-900 mb-1.5">
                       Mot de passe{' '}
                       {activeTab === 'register' && (
-                        <span className="font-normal text-slate-400 text-xs">(min. 8 caractères)</span>
+                        <span className="font-normal text-slate-400 text-xs">(min. 12 caractères)</span>
                       )}
                     </label>
                     <div className="relative">
@@ -1042,7 +1512,7 @@ function LoginForm() {
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                         placeholder="••••••••"
-                        minLength={activeTab === 'register' ? 8 : undefined}
+                        minLength={activeTab === 'register' ? 12 : undefined}
                         className="w-full pl-10 sm:pl-12 pr-12 py-2.5 sm:py-3 bg-slate-50 border border-slate-300 rounded-lg sm:rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all text-sm sm:text-base"
                         required
                       />
@@ -1056,6 +1526,9 @@ function LoginForm() {
                         {showPassword ? <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" /> : <Eye className="w-4 h-4 sm:w-5 sm:h-5" />}
                       </button>
                     </div>
+                    {activeTab === 'register' && (
+                      <p className="mt-1.5 text-xs text-slate-400">{PASSWORD_RULE_FR}</p>
+                    )}
                   </div>
 
                   {/* Mémoriser / mot de passe oublié (login) */}
@@ -1075,6 +1548,20 @@ function LoginForm() {
                         Mot de passe oublié ?
                       </Link>
                     </div>
+                  )}
+
+                  {activeTab === 'login' && phoneLoginAvailable && (
+                    <div className="text-center">
+                      <button
+                        type="button"
+                        onClick={() => { setLoginMethod('phone'); setError(''); }}
+                        className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors"
+                      >
+                        Se connecter avec mon numéro de téléphone
+                      </button>
+                    </div>
+                  )}
+                  </>
                   )}
 
                   {/* CGU (register) */}
@@ -1105,7 +1592,13 @@ function LoginForm() {
                     ) : (
                       <>
                         <span>
-                          {activeTab === 'login' ? 'Se connecter' : 'Démarrer mon essai gratuit'}
+                          {activeTab !== 'login'
+                            ? 'Démarrer mon essai gratuit'
+                            : loginMethod === 'phone' && phoneStep === 'sms'
+                              ? (phoneCodeSent ? 'Valider le code' : 'Recevoir le code par SMS')
+                              : loginMethod === 'phone' && phoneStep === 'choose'
+                                ? 'Enregistrer et me connecter'
+                                : 'Se connecter'}
                         </span>
                         <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
                       </>

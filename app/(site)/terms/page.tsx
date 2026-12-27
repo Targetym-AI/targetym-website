@@ -9,7 +9,6 @@ export const metadata: Metadata = publicPageMetadata({
   keywords: [
     'SIRH en Afrique',
     'logiciel RH Afrique',
-    'meilleur logiciel RH Afrique',
     'SIRH au Sénégal',
     "SIRH en Côte d'Ivoire",
     'SIRH au Bénin',

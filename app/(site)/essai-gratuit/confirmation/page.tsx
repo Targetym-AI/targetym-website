@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Script from 'next/script';
 import { LineIco, type LineIcoName } from '@/components/site/icons';
 import DoneHead from '@/components/site/trial/DoneHead';
 
@@ -21,13 +20,6 @@ const steps: { icon: LineIcoName; title: string; detail: string }[] = [
 export default function ConfirmationPage() {
   return (
     <>
-      <Script id="ga-conversion" strategy="afterInteractive">
-        {`gtag('event', 'file_download', {});`}
-      </Script>
-      <Script id="ads-conversion" strategy="afterInteractive">
-        {`gtag('event', 'conversion', { 'send_to': 'AW-17108802870/inscription' });`}
-      </Script>
-
       <DoneHead
         eyebrow="Essai gratuit"
         title={<>Demande envoyée&nbsp;! <span>on vous rappelle sous 24&nbsp;h</span></>}

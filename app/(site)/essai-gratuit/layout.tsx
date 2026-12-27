@@ -9,7 +9,6 @@ export const metadata: Metadata = publicPageMetadata({
     'démo SIRH Afrique',
     'logiciel RH Afrique',
     'SIRH IA',
-    'meilleur SIRH en Afrique',
     'SIRH Sénégal',
     "SIRH Côte d'Ivoire",
     'SIRH Mali',

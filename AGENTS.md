@@ -15,6 +15,8 @@ Ce dépôt ne possède pas de schéma de base de données. Les données et l'aut
 ## Endpoints internes
 - `POST /api/contact` : envoi du formulaire de contact
 - `POST /api/essai-gratuit` : envoi de la demande d'essai
+- `POST /api/assistant` : réponses de l'assistant de chat du site (Claude, à partir de `lib/site/assistant/fiche.ts`). Même origine seulement. Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`. L'assistant demande les coordonnées dans la conversation ; dès que le visiteur a donné un email ou un téléphone, l'outil `transmettre_demande` envoie aussitôt la demande à l'équipe (même envoi Resend que `/api/chat-demande`), après vérification serveur que chaque coordonnée a été écrite par le visiteur (`verifierDemande`) ; aucune carte à confirmer. Plafond : 5 demandes par jour et par adresse. Si l'envoi échoue, la carte pré-remplie s'affiche en secours. À la première fermeture après au moins 2 messages sans demande envoyée, la carte est proposée une fois (« Avant de partir »). Sur une préversion, `CHAT_ENVOI_SIMULE=oui` écrit la demande dans le journal au lieu de l'envoyer (jamais en production).
+- `POST /api/chat-demande` : formulaire « Être recontacté » de l'assistant ; mêmes contrôles et même envoi Resend que les autres formulaires (destinataires de `lib/lead-recipients.ts`). Inactive sans `NEXT_PUBLIC_ASSISTANT_ACTIF=oui`.
 
 ## Pages principales
 - `/` : accueil
@@ -28,6 +30,8 @@ Ce dépôt ne possède pas de schéma de base de données. Les données et l'aut
 - Les JWT ne doivent jamais transiter dans l'URL ni être persistés dans le stockage JavaScript.
 - Le refresh token reste dans le cookie HTTP-only de l'API ; les appels d'authentification utilisent `credentials: 'include'`.
 - Après connexion, le site redirige vers le dashboard configuré sans paramètre sensible.
+- Google Analytics (`G-V7K9V9VJ9V`, `lib/site/googleTag.ts`) est la seule propriété Google à recevoir des données, par la balise `GT-K8K3SHQQ`. Ne pas charger `gtag/js?id=G-V7K9V9VJ9V` : côté Google, cet identifiant appartient à une balise combinée qui envoie aussi à quatre autres propriétés et à Google Ads. La mesure ne se charge qu'après accord dans `<Consent />`, jamais sur les pages de compte (`(legacy)`), dont l'URL peut porter un jeton.
+- `generate_lead` part après confirmation du serveur, avec `lead_type` (`essai` ou `contact`) pour seul paramètre : aucun champ de formulaire dans les événements.
 
 ## Fait
 - 2026-08-04 : diagnostic d'une incompatibilité entre `website/staging` (ancien transfert `?token=...`) et le dashboard sécurisé fusionné depuis `main`.

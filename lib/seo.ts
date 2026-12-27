@@ -40,14 +40,12 @@ export function publicPageMetadata({ title, description, path, keywords = [] }: 
 /** Métadonnées racines, communes aux deux layouts (site et pages historiques). */
 export const rootMetadata: Metadata = {
   metadataBase: new URL('https://www.targetym.ai'),
-  title: "Targetym AI - Meilleur Logiciel RH (SIRH) en Afrique augmenté par l'IA",
-  description: "Targetym AI, le SIRH augmenté par l'IA n°1 en Afrique : Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali. Automatisez paie, recrutement, performance et talents avec 30+ agents IA RH.",
+  title: "Targetym AI - Logiciel RH (SIRH) pour l'Afrique, augmenté par l'IA",
+  description: "Targetym AI, le SIRH augmenté par l'IA pour l'Afrique : Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali. Automatisez paie, recrutement, performance et talents avec 30+ agents IA RH.",
   keywords: [
     'Targetym AI',
     'logiciel RH Afrique',
-    'meilleur logiciel RH Afrique',
     'SIRH Afrique',
-    'meilleur SIRH en Afrique',
     'SIRH Sénégal',
     "SIRH Côte d'Ivoire",
     'SIRH Bénin',
@@ -69,14 +67,14 @@ export const rootMetadata: Metadata = {
     locale: 'fr_FR',
     url: 'https://www.targetym.ai',
     siteName: 'Targetym AI',
-    title: "Targetym AI - Meilleur Logiciel RH (SIRH) en Afrique augmenté par l'IA",
-    description: "Le SIRH augmenté par l'IA n°1 en Afrique : Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali. Paie, recrutement, performance et talents avec 30+ agents IA RH.",
+    title: "Targetym AI - Logiciel RH (SIRH) pour l'Afrique, augmenté par l'IA",
+    description: "Le SIRH augmenté par l'IA pour l'Afrique : Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali. Paie, recrutement, performance et talents avec 30+ agents IA RH.",
     images: [{ url: '/images/hero-rh.jpg', width: 1200, height: 630, alt: 'Targetym AI — Logiciel RH en Afrique' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Targetym AI - Meilleur Logiciel RH (SIRH) en Afrique",
-    description: "Le SIRH augmenté par l'IA n°1 en Afrique : Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali.",
+    title: "Targetym AI - Logiciel RH (SIRH) pour l'Afrique",
+    description: "Le SIRH augmenté par l'IA pour l'Afrique : Sénégal, Côte d'Ivoire, Bénin, Cameroun, Mali.",
     images: ['/images/hero-rh.jpg'],
   },
   verification: {
