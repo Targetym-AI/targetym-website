@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { CheckIco, LineIco } from '@/components/site/icons';
 import { TRIAL_SPEC, validateForm } from '@/lib/site/formValidation';
 import { trackLead } from '@/lib/site/googleTag';
+import TurnstileWidget from '@/components/site/TurnstileWidget';
+import { TURNSTILE_FIELD } from '@/lib/site/turnstileKeys';
 import { challenges, companySizes, countries, objectives, sectors, sources, steps } from './options';
 
 type ListField = 'mainChallenges' | 'mainObjectives';
@@ -83,6 +85,8 @@ export default function TrialFlow() {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [token, setToken] = useState('');
+  const [resetSignal, setResetSignal] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLLegendElement>(null);
@@ -157,13 +161,17 @@ export default function TrialFlow() {
       setError('Veuillez accepter la politique de confidentialité pour continuer.');
       return;
     }
+    if (!token) {
+      setError('Vérification anti-robot en cours. Réessayez dans un instant.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
       const res = await fetch('/api/essai-gratuit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, [TURNSTILE_FIELD]: token }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -175,6 +183,7 @@ export default function TrialFlow() {
       router.push('/essai-gratuit/confirmation');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'envoi. Veuillez réessayer.");
+      setResetSignal((n) => n + 1);
       setLoading(false);
     }
   };
@@ -302,6 +311,8 @@ export default function TrialFlow() {
                   </div>
                 )}
               </fieldset>
+
+              <TurnstileWidget onToken={setToken} resetSignal={resetSignal} />
 
               {error && <p className="f-error" role="alert">{error}</p>}
 

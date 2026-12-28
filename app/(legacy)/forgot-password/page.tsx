@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Mail, Loader2, ArrowLeft, CheckCircle } from 'lucide-react';
 import { getAuthErrorMessage } from '@/lib/error-messages';
+import TurnstileWidget from '@/components/site/TurnstileWidget';
 
 // TLS force partout, SAUF pour un hote local - meme regle que
 // targetym-dashboard/lib/apiUrl.ts (resolveApiUrl).
@@ -15,9 +16,15 @@ export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!turnstileToken) {
+      setError('Vérification anti-robot en cours. Réessayez dans un instant.');
+      return;
+    }
     setIsLoading(true);
     setError('');
 
@@ -27,7 +34,7 @@ export default function ForgotPasswordPage() {
       const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstile_token: turnstileToken }),
       });
 
       responseStatus = response.status;
@@ -40,6 +47,8 @@ export default function ForgotPasswordPage() {
       setSent(true);
     } catch (err) {
       setError(getAuthErrorMessage(err, responseStatus));
+      // Un jeton ne sert qu'une fois : en redemander un pour le prochain essai.
+      setTurnstileReset((n) => n + 1);
     } finally {
       setIsLoading(false);
     }
@@ -108,6 +117,8 @@ export default function ForgotPasswordPage() {
                     />
                   </div>
                 </div>
+
+                <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
                 <button
                   type="submit"
