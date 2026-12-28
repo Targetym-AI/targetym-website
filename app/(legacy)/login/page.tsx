@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { Lock, Mail, Eye, EyeOff, Loader2, Building2, Phone, CheckCircle, Clock, Users, ArrowLeft, ArrowRight, Sparkles, BarChart3, Download, Bot, ShieldCheck, CalendarCheck, ClipboardCheck, UserPlus, Handshake, Star, GraduationCap, Target, ScanLine, CalendarDays, Banknote, Scale, Copy, KeyRound } from 'lucide-react';
 import { getAuthErrorMessage } from '@/lib/error-messages';
 import { PASSWORD_RULE_FR } from '@/lib/password-rule';
+import TurnstileWidget from '@/components/site/TurnstileWidget';
 
 // URL de ton API Railway
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'https://api.targetym.ai').replace(/^http:\/\//, 'https://');
@@ -321,6 +322,8 @@ function LoginForm() {
     searchParams.get('reason') === 'phone_login_closed' ? PHONE_LOGIN_CLOSED_MESSAGE : ''
   );
   const [emailError, setEmailError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -715,6 +718,11 @@ function LoginForm() {
       setIsLoading(false);
       return;
     }
+    if (activeTab === 'register' && !turnstileToken) {
+      setError('Vérification anti-robot en cours. Réessayez dans un instant.');
+      setIsLoading(false);
+      return;
+    }
 
     let responseStatus: number | undefined;
 
@@ -775,6 +783,7 @@ function LoginForm() {
             last_name: formData.lastName,
             phone: formData.phone || null,
             job_title: formData.jobTitle || null,
+            turnstile_token: turnstileToken,
           }),
         });
 
@@ -796,6 +805,8 @@ function LoginForm() {
       }
 
       if (activeTab === 'register') {
+        // Un jeton ne sert qu'une fois : en redemander un pour le prochain essai.
+        setTurnstileReset((n) => n + 1);
         if (responseStatus === 429) {
           setError('Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.');
         } else {
@@ -1559,6 +1570,10 @@ function LoginForm() {
                     </div>
                   )}
                   </>
+                  )}
+
+                  {activeTab === 'register' && (
+                    <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
                   )}
 
                   {/* CGU (register) */}
