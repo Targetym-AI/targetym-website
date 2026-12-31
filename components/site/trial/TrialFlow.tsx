@@ -4,11 +4,13 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckIco, LineIco } from '@/components/site/icons';
+import TurnstileWidget from '@/components/site/TurnstileWidget';
+import { PASSWORD_RULE_FR, passwordMeetsRule } from '@/lib/password-rule';
 import { TRIAL_SPEC, validateForm } from '@/lib/site/formValidation';
 import { trackLead } from '@/lib/site/googleTag';
-import TurnstileWidget from '@/components/site/TurnstileWidget';
+import { createTrialAccount, hasCountryCode } from '@/lib/site/trialSignup';
 import { TURNSTILE_FIELD } from '@/lib/site/turnstileKeys';
-import { challenges, companySizes, countries, objectives, sectors, sources, steps } from './options';
+import { challenges, companySizes, countries, countryCodes, objectives, sectors, sources, steps } from './options';
 
 type ListField = 'mainChallenges' | 'mainObjectives';
 
@@ -20,9 +22,11 @@ const formSteps = [
   { label: 'Entreprise', title: 'Votre entreprise', fields: ['company', 'sector', 'companySize', 'country', 'city', 'currentTools'] },
   { label: 'Défis RH', title: 'Vos principaux défis RH', fields: ['mainChallenges'] },
   { label: 'Objectifs', title: 'Vos objectifs principaux avec Targetym AI', fields: ['mainObjectives'] },
-  { label: 'Envoi', title: 'Envoi de votre demande', fields: ['howDidYouHear', 'message'] },
+  { label: 'Compte', title: 'Création de votre compte', fields: ['howDidYouHear', 'message'] },
 ];
 const LAST_STEP = formSteps.length - 1;
+// Au-delà, le mail de qualification ne part pas : le compte existe déjà, la personne n'attend pas plus.
+const NEXT_TOKEN_TIMEOUT_MS = 8000;
 
 const initialForm = {
   firstName: '', lastName: '', email: '', phone: '', jobTitle: '',
@@ -85,8 +89,11 @@ export default function TrialFlow() {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Hors de `form` : le mot de passe ne part qu'à l'API, jamais dans l'e-mail de qualification.
+  const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
   const [resetSignal, setResetSignal] = useState(0);
+  const tokenWaiter = useRef<((value: string) => void) | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLLegendElement>(null);
@@ -136,6 +143,12 @@ export default function TrialFlow() {
         return;
       }
     }
+    if (step === 0 && !hasCountryCode(form.phone)) {
+      setError("Indiquez le numéro avec l'indicatif du pays, par exemple +221 77 123 45 67.");
+      const input = el.elements.namedItem('phone');
+      if (input instanceof HTMLElement) input.focus();
+      return;
+    }
     goTo(step + 1);
   };
 
@@ -154,11 +167,37 @@ export default function TrialFlow() {
     });
   };
 
+  const handleToken = (value: string) => {
+    setToken(value);
+    if (value && tokenWaiter.current) {
+      tokenWaiter.current(value);
+      tokenWaiter.current = null;
+    }
+  };
+
+  /** Redemande un jeton au widget ; '' si Cloudflare n'en donne pas à temps. */
+  const nextToken = () =>
+    new Promise<string>((resolve) => {
+      const timer = window.setTimeout(() => {
+        tokenWaiter.current = null;
+        resolve('');
+      }, NEXT_TOKEN_TIMEOUT_MS);
+      tokenWaiter.current = (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      };
+      setResetSignal((n) => n + 1);
+    });
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (step !== LAST_STEP || isDoubleClick()) return;
+    if (!passwordMeetsRule(password)) {
+      setError(PASSWORD_RULE_FR);
+      return;
+    }
     if (!form.consent) {
-      setError('Veuillez accepter la politique de confidentialité pour continuer.');
+      setError("Veuillez accepter les conditions d'utilisation et la politique de confidentialité pour continuer.");
       return;
     }
     if (!token) {
@@ -168,24 +207,33 @@ export default function TrialFlow() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/essai-gratuit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, [TURNSTILE_FIELD]: token }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? 'Erreur inconnue');
-      }
-      // Le champ piège rempli reçoit aussi un succès, sans demande envoyée : rien à mesurer.
-      if (!form.info_supp) trackLead('essai');
-      // Le bouton reste désactivé jusqu'à la page suivante : la demande ne part qu'une fois.
-      router.push('/essai-gratuit/confirmation');
+      await createTrialAccount({ ...form, countryCode: countryCodes[form.country] ?? null, password, honeypot: form.info_supp, turnstileToken: token });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Erreur lors de l'envoi. Veuillez réessayer.");
-      setResetSignal((n) => n + 1);
+      const message = err instanceof Error ? err.message : 'La création du compte a échoué. Veuillez réessayer.';
+      // Adresse ou numéro refusés : retour à l'étape où on les corrige.
+      if (/e-?mail|téléphone|indicatif/i.test(message)) goTo(0);
+      setError(message);
       setLoading(false);
+      setResetSignal((n) => n + 1);
+      return;
     }
+    // Les réponses de qualification restent envoyées à l'équipe commerciale. Leur route demande
+    // sa propre preuve anti-robot : celle de l'inscription ne sert qu'une fois. Un échec ici
+    // n'empêche rien : le compte existe et l'équipe reçoit aussi l'alerte de l'API.
+    if (!form.info_supp) {
+      const mailToken = await nextToken();
+      if (mailToken) {
+        fetch('/api/essai-gratuit', {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...form, [TURNSTILE_FIELD]: mailToken }),
+        }).catch(() => {});
+      }
+      trackLead('essai');
+    }
+    // Le bouton reste désactivé jusqu'à la page suivante : le compte n'est créé qu'une fois.
+    router.push('/essai-gratuit/confirmation');
   };
 
   if (showIntro) {
@@ -265,8 +313,8 @@ export default function TrialFlow() {
   return (
     <>
       <section className="page-head">
-        <h1>Demander mon essai gratuit <span>réponse sous 24&nbsp;h</span></h1>
-        <p className="lead">Cinq étapes courtes. Notre équipe commerciale vous contacte ensuite pour planifier votre présentation.</p>
+        <h1>Créer mon compte d&apos;essai <span>gratuit, sans carte bancaire</span></h1>
+        <p className="lead">Cinq étapes courtes. Vous recevez ensuite un e-mail pour confirmer votre adresse et accéder à votre espace.</p>
       </section>
 
       <section className="section" aria-label="Formulaire de demande">
@@ -284,7 +332,7 @@ export default function TrialFlow() {
                     <div className="f-field"><label htmlFor="t-first">Prénom <small>*</small></label><input id="t-first" type="text" autoComplete="given-name" required {...bind('firstName')} /></div>
                     <div className="f-field"><label htmlFor="t-last">Nom <small>*</small></label><input id="t-last" type="text" autoComplete="family-name" required {...bind('lastName')} /></div>
                     <div className="f-field"><label htmlFor="t-mail">Email professionnel <small>*</small></label><input id="t-mail" type="email" autoComplete="email" placeholder="prenom@entreprise.com" required {...bind('email')} /></div>
-                    <div className="f-field"><label htmlFor="t-tel">Téléphone <small>*</small></label><input id="t-tel" type="tel" autoComplete="tel" placeholder="+221 77 000 00 00" required {...bind('phone')} /></div>
+                    <div className="f-field"><label htmlFor="t-tel">Téléphone avec l&apos;indicatif <small>*</small></label><input id="t-tel" type="tel" autoComplete="tel" placeholder="+221 77 000 00 00" required {...bind('phone')} /></div>
                     <div className="f-field span2"><label htmlFor="t-job">Poste / Fonction <small>*</small></label><input id="t-job" type="text" autoComplete="organization-title" placeholder="DRH, Responsable RH, CEO, DAF…" required {...bind('jobTitle')} /></div>
                   </div>
                 )}
@@ -304,15 +352,16 @@ export default function TrialFlow() {
                   <div className="f-stack">
                     <div className="f-field"><label htmlFor="t-source">Comment avez-vous entendu parler de nous&nbsp;?</label><select id="t-source" {...bind('howDidYouHear')}><option value="">Sélectionner…</option>{sources.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
                     <div className="f-field"><label htmlFor="t-msg">Message complémentaire <small>(facultatif)</small></label><textarea id="t-msg" placeholder="Décrivez votre contexte, vos questions, vos contraintes particulières…" {...bind('message')} /></div>
+                    <div className="f-field"><label htmlFor="t-pass">Mot de passe <small>*</small></label><input id="t-pass" type="password" autoComplete="new-password" minLength={12} required value={password} onChange={(e) => setPassword(e.target.value)} /><p className="f-hint">{PASSWORD_RULE_FR}</p></div>
                     <label className="f-consent">
                       <input type="checkbox" checked={form.consent} onChange={(e) => setForm((prev) => ({ ...prev, consent: e.target.checked }))} />
-                      <span>J&apos;accepte que mes données soient utilisées pour me recontacter dans le cadre de ma demande d&apos;essai gratuit Targetym AI. Conformément au RGPD, vous pouvez exercer vos droits à tout moment en écrivant à <a href="mailto:sales@agiltym.com">sales@agiltym.com</a>. *</span>
+                      <span>J&apos;accepte les <Link href="/terms">conditions d&apos;utilisation</Link> et la <Link href="/privacy">politique de confidentialité</Link>, et que mes données soient utilisées pour me recontacter dans le cadre de mon essai gratuit Targetym AI. Conformément au RGPD, vous pouvez exercer vos droits à tout moment en écrivant à <a href="mailto:sales@agiltym.com">sales@agiltym.com</a>. *</span>
                     </label>
                   </div>
                 )}
               </fieldset>
 
-              <TurnstileWidget onToken={setToken} resetSignal={resetSignal} />
+              <TurnstileWidget onToken={handleToken} resetSignal={resetSignal} />
 
               {error && <p className="f-error" role="alert">{error}</p>}
 
@@ -322,11 +371,11 @@ export default function TrialFlow() {
                   <button key="next" className="btn btn-mint" type="button" onClick={next}>Continuer <span aria-hidden="true">→</span></button>
                 ) : (
                   <button key="send" className="btn btn-mint" type="submit" disabled={loading}>
-                    {loading ? <><span className="spin" aria-hidden="true"></span>Envoi en cours…</> : <>Envoyer ma demande d&apos;essai <span aria-hidden="true">→</span></>}
+                    {loading ? <><span className="spin" aria-hidden="true"></span>Création en cours…</> : <>Créer mon compte d&apos;essai <span aria-hidden="true">→</span></>}
                   </button>
                 )}
               </div>
-              {step === LAST_STEP && <p className="f-note">Notre équipe vous contactera sous <strong>24 heures</strong> pour planifier votre présentation.</p>}
+              {step === LAST_STEP && <p className="f-note">Vous recevrez un e-mail pour confirmer votre adresse. Notre équipe vous contactera aussi pour planifier votre présentation.</p>}
             </form>
           </div>
 

@@ -41,10 +41,18 @@ export const companySizes = [
 ];
 
 export const countries = [
-  'Sénégal', "Côte d'Ivoire", 'Cameroun', 'Mali', 'Burkina Faso', 'Guinée',
-  'Togo', 'Bénin', 'Niger', 'Gabon', 'Congo', 'RDC', 'Madagascar',
+  'Sénégal', "Côte d'Ivoire", 'Cameroun', 'Mali', 'Burkina Faso', 'Guinée', 'Guinée-Bissau',
+  'Togo', 'Bénin', 'Niger', 'Gabon', 'Congo-Brazzaville', 'RDC', 'Madagascar',
   'Maroc', 'Tunisie', 'Algérie', 'France', 'Autre',
 ];
+
+/* Code ISO envoyé à l'API : elle ne garde que les pays qu'elle couvre. */
+export const countryCodes: Record<string, string> = {
+  'Sénégal': 'SN', "Côte d'Ivoire": 'CI', 'Cameroun': 'CM', 'Mali': 'ML', 'Burkina Faso': 'BF',
+  'Guinée': 'GN', 'Guinée-Bissau': 'GW', 'Togo': 'TG', 'Bénin': 'BJ', 'Niger': 'NE', 'Gabon': 'GA',
+  'Congo-Brazzaville': 'CG', 'RDC': 'CD', 'Madagascar': 'MG', 'Maroc': 'MA', 'Tunisie': 'TN',
+  'Algérie': 'DZ', 'France': 'FR',
+};
 
 export const challenges = [
   'Gestion administrative chronophage',

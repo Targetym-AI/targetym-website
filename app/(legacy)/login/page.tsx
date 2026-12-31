@@ -3,7 +3,7 @@
 import { useState, useRef, Suspense, useEffect, useCallback, type PointerEvent as ReactPointerEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, Mail, Eye, EyeOff, Loader2, Building2, Phone, CheckCircle, Clock, Users, ArrowLeft, ArrowRight, Sparkles, BarChart3, Download, Bot, ShieldCheck, CalendarCheck, ClipboardCheck, UserPlus, Handshake, Star, GraduationCap, Target, ScanLine, CalendarDays, Banknote, Scale, Copy, KeyRound } from 'lucide-react';
 import { getAuthErrorMessage } from '@/lib/error-messages';
 import { PASSWORD_RULE_FR } from '@/lib/password-rule';
@@ -295,10 +295,15 @@ function AgentScene() {
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const defaultTab = searchParams.get('tab') === 'register' ? 'register' : 'login';
+  const router = useRouter();
+  const wantsSignup = searchParams.get('tab') === 'register';
   const requestedDashboardPath = searchParams.get('next');
 
-  const [activeTab, setActiveTab] = useState(defaultTab);
+  // L'inscription se fait sur la page Essai gratuit (TAR-514) : un seul formulaire à tenir.
+  const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
+  useEffect(() => {
+    if (wantsSignup) router.replace('/essai-gratuit');
+  }, [wantsSignup, router]);
   // Agents de terrain sans e-mail : numéro de la fiche + mot de passe à 4 chiffres.
   const [chosenLoginMethod, setLoginMethod] = useState<'email' | 'phone'>(
     searchParams.get('method') === 'phone' ? 'phone' : 'email'
@@ -1141,17 +1146,12 @@ function LoginForm() {
                   >
                     Connexion
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('register')}
-                    className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all duration-200 ${
-                      activeTab === 'register'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-700'
-                    }`}
+                  <Link
+                    href="/essai-gratuit"
+                    className="flex-1 py-2.5 text-center text-sm font-semibold rounded-md transition-all duration-200 text-slate-500 hover:text-slate-700"
                   >
                     Essai gratuit
-                  </button>
+                  </Link>
                 </div>
 
                 {/* Avantages essai */}
@@ -1627,13 +1627,12 @@ function LoginForm() {
                     {activeTab === 'login' ? (
                       <>
                         Pas encore de compte ?{' '}
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('register')}
+                        <Link
+                          href="/essai-gratuit"
                           className="font-semibold text-primary-600 hover:text-primary-700 transition-colors"
                         >
                           Essai gratuit 15 jours
-                        </button>
+                        </Link>
                       </>
                     ) : (
                       <>

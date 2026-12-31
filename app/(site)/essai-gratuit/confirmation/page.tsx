@@ -3,8 +3,8 @@ import { LineIco, type LineIcoName } from '@/components/site/icons';
 import DoneHead from '@/components/site/trial/DoneHead';
 
 export const metadata: Metadata = {
-  title: 'Demande envoyée — Targetym AI',
-  description: 'Votre demande d\'essai gratuit a bien été reçue. Notre équipe vous contactera sous 24 heures.',
+  title: 'Compte créé — Targetym AI',
+  description: 'Votre compte d\'essai gratuit est créé. Confirmez votre adresse e-mail pour y accéder.',
   robots: {
     index: false,
     follow: false,
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const steps: { icon: LineIcoName; title: string; detail: string }[] = [
-  { icon: 'phone', title: 'Présentation personnalisée', detail: '1h – 1h30' },
+  { icon: 'mail', title: 'Confirmation de votre adresse', detail: 'Lien valable 24 h' },
   { icon: 'gift', title: 'Essai gratuit 15 jours', detail: 'Sans carte bancaire' },
   { icon: 'rocket', title: 'Démarrage & intégration', detail: 'Accompagné pas à pas' },
 ];
@@ -22,8 +22,8 @@ export default function ConfirmationPage() {
     <>
       <DoneHead
         eyebrow="Essai gratuit"
-        title={<>Demande envoyée&nbsp;! <span>on vous rappelle sous 24&nbsp;h</span></>}
-        lead={<>Merci pour votre demande. Notre équipe vous contactera dans les <strong>24 heures</strong> pour planifier votre présentation.</>}
+        title={<>Compte créé&nbsp;! <span>confirmez votre adresse e-mail</span></>}
+        lead={<>Cliquez sur le lien de l&apos;e-mail que nous venons de vous envoyer, dans les <strong>24 heures</strong>. La page qui s&apos;ouvre vous indique la suite.</>}
       />
 
       <section className="section sec-anim" aria-labelledby="next-title">
