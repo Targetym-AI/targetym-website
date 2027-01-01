@@ -10,7 +10,7 @@ import { TRIAL_SPEC, validateForm } from '@/lib/site/formValidation';
 import { trackLead } from '@/lib/site/googleTag';
 import { createTrialAccount, hasCountryCode } from '@/lib/site/trialSignup';
 import { TURNSTILE_FIELD } from '@/lib/site/turnstileKeys';
-import { challenges, companySizes, countries, countryCodes, objectives, sectors, sources, steps } from './options';
+import { challenges, companySizes, countries, countryCodes, nextSteps, objectives, sectors, sources, steps } from './options';
 
 type ListField = 'mainChallenges' | 'mainObjectives';
 
@@ -243,13 +243,13 @@ export default function TrialFlow() {
           <div>
             <p className="pill"><i aria-hidden="true"></i>Essai gratuit accompagné · 15 jours · Aucun abonnement</p>
             <h1>Démarrez votre essai gratuit <span>de 15 jours en 3 étapes&nbsp;!</span></h1>
-            <p className="lead">Profitez de la puissance de Targetym AI — jusqu&apos;à 30 agents IA RH — sans engagement. Remplissez le formulaire et notre équipe vous guide à chaque étape.</p>
+            <p className="lead">Profitez de la puissance de Targetym AI — jusqu&apos;à 30 agents IA RH — sans engagement. Créez votre compte en quelques minutes, sans carte bancaire. Un guide vous accompagne à la première connexion, et notre équipe reste à votre écoute.</p>
             <ul className="head-checks">
               <li><CheckIco />Accès complet à toutes les fonctionnalités</li>
               <li><CheckIco />Accompagnement personnalisé</li>
               <li><CheckIco />Données sécurisées</li>
             </ul>
-            <div className="actions"><button className="btn btn-mint" type="button" onClick={() => openIntro(false)}>Demander mon essai gratuit <span aria-hidden="true">→</span></button> <Link className="btn btn-plain" href="/contact">Parler à un expert</Link></div>
+            <div className="actions"><button className="btn btn-mint" type="button" onClick={() => openIntro(false)}>Créer mon compte d&apos;essai <span aria-hidden="true">→</span></button> <Link className="btn btn-plain" href="/contact">Parler à un expert</Link></div>
           </div>
           <figure className={videoPlaying ? 'tv is-playing' : 'tv'} data-cut>
             <div className="tv-frame">
@@ -274,7 +274,7 @@ export default function TrialFlow() {
         </section>
 
         <section className="section sec-anim" aria-labelledby="steps-title">
-          <h2 className="head-duo left" id="steps-title">Trois étapes <span>de la présentation au démarrage</span></h2>
+          <h2 className="head-duo left" id="steps-title">Trois étapes <span>de l&apos;inscription au démarrage</span></h2>
           <ol className="uc-steps trial-steps">
             {steps.map((s, i) => (
               <li key={s.number} className={i === 1 ? 'uc-step is-module' : 'uc-step'}>
@@ -300,10 +300,10 @@ export default function TrialFlow() {
         <section className="section sec-anim" aria-labelledby="next-title">
           <div className="next-band">
             <div>
-              <h2 id="next-title">Prêt à démarrer&nbsp;? <span>Remplissez le formulaire de demande</span></h2>
-              <p>Notre équipe vous contacte sous <strong>24h</strong>.</p>
+              <h2 id="next-title">Prêt à démarrer&nbsp;? <span>Créez votre compte d&apos;essai</span></h2>
+              <p><strong>15 jours</strong> gratuits, sans carte bancaire.</p>
             </div>
-            <button className="btn btn-mint" type="button" onClick={() => openIntro(false)}>Demander mon essai gratuit <span aria-hidden="true">→</span></button>
+            <button className="btn btn-mint" type="button" onClick={() => openIntro(false)}>Créer mon compte d&apos;essai <span aria-hidden="true">→</span></button>
           </div>
         </section>
       </>
@@ -317,7 +317,7 @@ export default function TrialFlow() {
         <p className="lead">Cinq étapes courtes. Vous recevez ensuite un e-mail pour confirmer votre adresse et accéder à votre espace.</p>
       </section>
 
-      <section className="section" aria-label="Formulaire de demande">
+      <section className="section" aria-label="Formulaire d'inscription">
         <div className="req">
           <div className="form-card" ref={cardRef}>
             <Stepper current={step} onBack={goTo} />
@@ -375,17 +375,17 @@ export default function TrialFlow() {
                   </button>
                 )}
               </div>
-              {step === LAST_STEP && <p className="f-note">Vous recevrez un e-mail pour confirmer votre adresse. Notre équipe vous contactera aussi pour planifier votre présentation.</p>}
+              {step === LAST_STEP && <p className="f-note">Vous recevrez ensuite un e-mail pour confirmer votre adresse.</p>}
             </form>
           </div>
 
           <aside className="req-side">
             <div className="req-card">
-              <p className="uc-kicker"><span className="live-dot" aria-hidden="true"></span>Après votre demande</p>
+              <p className="uc-kicker"><span className="live-dot" aria-hidden="true"></span>Après votre inscription</p>
               <h2>La suite en 3 étapes</h2>
               <ol className="req-list">
-                {steps.map((s) => (
-                  <li key={s.number}><span><LineIco name={s.icon} /></span><div><b>{s.title}</b><i>{s.duration}</i></div></li>
+                {nextSteps.map((s) => (
+                  <li key={s.title}><span><LineIco name={s.icon} /></span><div><b>{s.title}</b><i>{s.detail}</i></div></li>
                 ))}
               </ol>
             </div>

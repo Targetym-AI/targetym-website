@@ -1,31 +1,38 @@
 import type { LineIcoName } from '@/components/site/icons';
 
-/* Données du parcours d'essai gratuit (reprises telles quelles de l'ancienne page) */
+/* Données du parcours d'essai gratuit : la personne crée son compte elle-même (TAR-514). */
 export const steps: { number: string; icon: LineIcoName; title: string; duration: string; description: string }[] = [
   {
     number: '01',
-    icon: 'phone',
-    title: 'Demandez une présentation',
-    duration: '1h – 1h30',
+    icon: 'mail',
+    title: 'Créez votre compte',
+    duration: 'Cinq étapes courtes',
     description:
-      'Remplissez le formulaire ci-dessous. Notre équipe vous contacte pour planifier une présentation personnalisée de la plateforme, adaptée à votre secteur et à vos défis RH.',
+      'Remplissez le formulaire, puis confirmez votre adresse avec le lien reçu par e-mail : votre espace s\'ouvre aussitôt.',
   },
   {
     number: '02',
     icon: 'gift',
-    title: "Demandez l'essai gratuit",
+    title: "Profitez de 15 jours d'essai",
     duration: '15 jours gratuits',
     description:
-      "Accédez immédiatement à toutes les fonctionnalités de la plateforme. Profitez de 15 jours d'essai complet, sans carte bancaire et sans engagement.",
+      "Toutes les fonctionnalités de la plateforme pendant 15 jours, jusqu'à 5 utilisateurs, sans carte bancaire et sans engagement.",
   },
   {
     number: '03',
     icon: 'rocket',
-    title: 'Démarrez et intégrez vos données',
+    title: 'Mettez en place votre espace',
     duration: "Et c'est parti !",
     description:
-      "Notre équipe vous accompagne pas à pas pour intégrer vos données RH existantes. En quelques heures, Targetym AI est opérationnel et vos équipes peuvent commencer à l'utiliser.",
+      'À la première connexion, un guide vous aide à régler votre entreprise, ajouter vos employés et inviter votre équipe.',
   },
+];
+
+/* Ce qui suit l'envoi du formulaire, comme sur la page de confirmation */
+export const nextSteps: { icon: LineIcoName; title: string; detail: string }[] = [
+  { icon: 'mail', title: 'Confirmez votre adresse', detail: 'Lien valable 24 h' },
+  { icon: 'gift', title: 'Essai gratuit 15 jours', detail: 'Sans carte bancaire' },
+  { icon: 'rocket', title: 'Mise en place guidée', detail: 'À la première connexion' },
 ];
 
 export const sectors = [
